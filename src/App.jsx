@@ -4,10 +4,14 @@ import VipConfigEditor from './VipConfigEditor.jsx'
 import {
   ArrowUpRight, Menu, X, Copy, Check, Shield, Sparkles, Package, ShoppingCart,
   Sword, Crown, Gem, Compass, ChevronRight, Gamepad2, LogIn, LogOut, LockKeyhole,
-  MapPin, Clock3, Search, Home, UserRound, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown
+  MapPin, Clock3, Search, Home, UserRound, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown,
+  MessageCircle, MessagesSquare, Users
 } from 'lucide-react'
 
 const SERVER_IP = 'abyssalnexoria.blazebr.com:25710'
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FZ2M4ko7PaDCfU26zDFDCy'
+// Discord ainda sem link: quando existir, preencher aqui e o card vira clicável.
+const DISCORD_URL = ''
 const ITEM_ICON_BASE = 'https://raw.githubusercontent.com/PrismarineJS/minecraft-assets/master/data/1.21.8/items/'
 const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || ''
 if (MP_PUBLIC_KEY) initMercadoPago(MP_PUBLIC_KEY, { locale: 'pt-BR' })
@@ -52,7 +56,7 @@ function loadMe() {
     .catch(() => null)
 }
 
-const HOME_HASHES = ['', '#', '#inicio', '#universo', '#vitrine', '#como-jogar']
+const HOME_HASHES = ['', '#', '#inicio', '#universo', '#vitrine', '#como-jogar', '#comunidade']
 function pageFromHash() {
   const hash = window.location.hash
   if (hash === '#conta') return 'account'
@@ -214,6 +218,7 @@ function App() {
           <a href="#universo" onClick={() => setMenuOpen(false)}>O universo</a>
           <a href="#loja" className={page === 'store' ? 'active' : ''} aria-current={page === 'store' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Loja</a>
           <a href="#como-jogar" onClick={() => setMenuOpen(false)}>Como jogar</a>
+          <a href="#comunidade" onClick={() => setMenuOpen(false)}>Comunidade</a>
           <a className="nav-cta" href="#loja" onClick={() => setMenuOpen(false)}>Explorar loja <ArrowUpRight size={16} /></a>
           <button className="account-link" onClick={openAccount}>{player ? <><Compass size={15} /> Minha conta</> : <><LogIn size={15} /> Minha conta</>}</button>
           {player && <button className="account-link account-logout" onClick={logout}><LogOut size={15} /> Sair</button>}
@@ -316,6 +321,30 @@ function App() {
             </div>
           </div>
         </section>
+
+        <section data-reveal className="community-section section-wrap" id="comunidade">
+          <div className="section-kicker"><span>04</span> A COMUNIDADE DO REINO</div>
+          <div className="community-heading">
+            <h2>Ninguém explora<br />o abismo <span>sozinho.</span></h2>
+            <p>Entre para o grupo, conheça outros exploradores, tire dúvidas e fique por dentro das novidades do servidor.</p>
+          </div>
+          <div className="community-grid">
+            <article className="community-card community-whatsapp">
+              <span className="community-icon"><MessageCircle size={24} /></span>
+              <h3>Grupo no WhatsApp</h3>
+              <p>O ponto de encontro oficial dos jogadores: avisos, eventos, ajuda e conversa fora do jogo.</p>
+              <a className="button button-whatsapp" href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer">Entrar no grupo <ArrowUpRight size={16} /></a>
+            </article>
+            <article className="community-card community-discord">
+              <span className="community-icon"><MessagesSquare size={24} /></span>
+              <h3>Discord</h3>
+              <p>Nosso servidor no Discord está sendo preparado para reunir a comunidade em canais e chamadas de voz.</p>
+              {DISCORD_URL
+                ? <a className="button button-ghost" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Entrar no Discord <ArrowUpRight size={16} /></a>
+                : <span className="button button-soon" aria-disabled="true">Em breve</span>}
+            </article>
+          </div>
+        </section>
       </>}</main>
 
       {loginOpen && <div className="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title" onClick={event => { if (event.target === event.currentTarget) setLoginOpen(false) }}>
@@ -350,12 +379,19 @@ function App() {
         <a href="#" className={page === 'home' ? 'active' : ''} aria-current={page === 'home' ? 'page' : undefined}><Home size={20} /><span>Início</span></a>
         <a href="#universo"><Compass size={20} /><span>Universo</span></a>
         <a href="#loja" className={page === 'store' ? 'active' : ''} aria-current={page === 'store' ? 'page' : undefined}><ShoppingCart size={20} /><span>Loja</span></a>
+        <a href="#comunidade"><Users size={20} /><span>Comunidade</span></a>
         <button type="button" className={page === 'account' ? 'active' : ''} onClick={openAccount}><UserRound size={20} /><span>Conta</span></button>
       </nav>
 
       <footer className="footer">
         <a className="brand footer-brand" href="#"><span className="brand-mark"><Compass size={20} /></span><span className="brand-copy"><strong>ABYSSAL <em>NEXORIA</em></strong><small>O REINO ALÉM DO VÉU</small></span></a>
         <p>Um mundo de fantasia, feito para exploradores.</p>
+        <nav className="footer-community" aria-label="Comunidade">
+          <a href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>
+          {DISCORD_URL
+            ? <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer"><MessagesSquare size={15} /> Discord</a>
+            : <span className="footer-soon" aria-disabled="true"><MessagesSquare size={15} /> Discord · em breve</span>}
+        </nav>
         <span className="footer-copy">© {new Date().getFullYear()} Abyssal Nexoria. Projeto independente.</span>
       </footer>
     </div>

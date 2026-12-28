@@ -4,7 +4,7 @@ import VipConfigEditor from './VipConfigEditor.jsx'
 import {
   ArrowUpRight, Menu, X, Copy, Check, Shield, Sparkles, Package, ShoppingCart,
   Sword, Crown, Gem, Compass, ChevronRight, Gamepad2, LogIn, LogOut, LockKeyhole,
-  MapPin, Clock3, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown
+  MapPin, Clock3, Search, Home, UserRound, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown
 } from 'lucide-react'
 
 const SERVER_IP = 'abyssalnexoria.blazebr.com:25710'
@@ -52,6 +52,16 @@ function loadMe() {
     .catch(() => null)
 }
 
+const HOME_HASHES = ['', '#', '#inicio', '#universo', '#vitrine', '#como-jogar']
+function pageFromHash() {
+  const hash = window.location.hash
+  if (hash === '#conta') return 'account'
+  if (hash === '#admin') return 'admin'
+  if (hash === '#loja') return 'store'
+  return HOME_HASHES.includes(hash) ? 'home' : 'notfound'
+}
+const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -65,7 +75,7 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [loginNotice, setLoginNotice] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
-  const [page, setPage] = useState(window.location.hash === '#conta' ? 'account' : window.location.hash === '#admin' ? 'admin' : window.location.hash === '#loja' ? 'store' : 'home')
+  const [page, setPage] = useState(() => pageFromHash())
 
   useEffect(() => {
     // Remove os favicons anteriores
@@ -88,13 +98,29 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const syncPage = () => setPage(window.location.hash === '#conta' ? 'account' : window.location.hash === '#admin' ? 'admin' : window.location.hash === '#loja' ? 'store' : 'home')
+    const syncPage = () => setPage(pageFromHash())
     window.addEventListener('hashchange', syncPage)
     return () => window.removeEventListener('hashchange', syncPage)
   }, [])
 
   useEffect(() => {
     if (page === 'store') window.scrollTo(0, 0)
+  }, [page])
+
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') { setLoginOpen(false); setMenuOpen(false) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    const items = document.querySelectorAll('[data-reveal]:not(.is-revealed)')
+    if (!('IntersectionObserver' in window)) { items.forEach(item => item.classList.add('is-revealed')); return }
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); observer.unobserve(entry.target) }
+    }), { threshold: 0.12 })
+    items.forEach(item => observer.observe(item))
+    return () => observer.disconnect()
   }, [page])
 
   useEffect(() => {
@@ -166,6 +192,7 @@ function App() {
 
   return (
     <div className="site-shell">
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
 
@@ -178,14 +205,14 @@ function App() {
           </span>
         </a>
 
-        <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Abrir menu">
+        <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="menu-principal">
           {menuOpen ? <X /> : <Menu />}
         </button>
 
-        <nav className={menuOpen ? 'nav nav-open' : 'nav'}>
+        <nav id="menu-principal" aria-label="Navegação principal" className={menuOpen ? 'nav nav-open' : 'nav'}>
           <a href="#" onClick={() => setMenuOpen(false)}>Início</a>
           <a href="#universo" onClick={() => setMenuOpen(false)}>O universo</a>
-          <a href="#loja" onClick={() => setMenuOpen(false)}>Loja</a>
+          <a href="#loja" className={page === 'store' ? 'active' : ''} aria-current={page === 'store' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Loja</a>
           <a href="#como-jogar" onClick={() => setMenuOpen(false)}>Como jogar</a>
           <a className="nav-cta" href="#loja" onClick={() => setMenuOpen(false)}>Explorar loja <ArrowUpRight size={16} /></a>
           <button className="account-link" onClick={openAccount}>{player ? <><Compass size={15} /> Minha conta</> : <><LogIn size={15} /> Minha conta</>}</button>
@@ -194,11 +221,24 @@ function App() {
         </nav>
       </header>
 
-      <main>{page === 'admin' ? <AdminPanel /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
+      <main id="conteudo">{page === 'admin' ? <AdminPanel /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
         player ? <PlayerPanel player={player} onRefresh={refreshNow} /> : <section className="account-gate section-wrap"><span className="login-mark"><Shield size={24} /></span><h1>Área <span>restrita.</span></h1><p>Entre com sua conta do servidor para acessar seu perfil, inventário e progresso.</p><button className="button button-primary" onClick={() => setLoginOpen(true)}>Entrar na conta <LogIn size={17} /></button></section>
+      ) : page === 'notfound' ? (
+        <section className="notfound section-wrap">
+          <span className="login-mark"><Compass size={26} /></span>
+          <p className="section-kicker"><span>ERRO 404</span> FORA DO MAPA</p>
+          <h1>Esta trilha não<br /><span>existe no abismo.</span></h1>
+          <p>O endereço que você abriu não leva a nenhuma página do reino. Volte ao início ou explore a loja.</p>
+          <div className="hero-actions">
+            <a className="button button-primary" href="#">Voltar ao início <ChevronRight size={18} /></a>
+            <a className="button button-ghost" href="#loja"><ShoppingCart size={17} /> Abrir loja</a>
+          </div>
+        </section>
       ) : <>
         <section className="hero" id="inicio">
           <div className="hero-grid" />
+          <div className="hero-word" aria-hidden="true">ABYSSAL</div>
+          <div className="hero-diagonal" aria-hidden="true" />
           <div className="hero-content">
             <div className="eyebrow"><span className="eyebrow-dot" /> UM NOVO MUNDO AGUARDA</div>
             <h1>O abismo<br />esconde <span>lendas.</span></h1>
@@ -210,7 +250,7 @@ function App() {
               <a className="button button-primary" href="#como-jogar">Entrar na aventura <ChevronRight size={18} /></a>
               <a className="button button-ghost" href="#universo"><Compass size={17} /> Conhecer o mundo</a>
             </div>
-            <div className="server-chip">
+            <div className={copied ? 'server-chip is-copied' : 'server-chip'} role="status">
               <span className="server-status"><i /></span>
               <span><strong>Endereço do servidor</strong><small>{SERVER_IP}</small></span>
               <button onClick={copyIp} aria-label="Copiar endereço" title="Copiar endereço">
@@ -236,7 +276,7 @@ function App() {
           <div className="hero-bottom"><span>DESCUBRA O DESCONHECIDO</span><span className="scroll-line" /><span>ROLE PARA EXPLORAR</span></div>
         </section>
 
-        <section className="intro section-wrap" id="universo">
+        <section data-reveal className="intro section-wrap" id="universo">
           <div className="section-kicker"><span>01</span> UM UNIVERSO À SUA ESPERA</div>
           <div className="intro-layout">
             <h2>Não é apenas<br />um servidor.<br /><span>É outro mundo.</span></h2>
@@ -251,7 +291,7 @@ function App() {
           </div>
         </section>
 
-        <section className="shop-section" id="vitrine">
+        <section data-reveal className="shop-section" id="vitrine">
           <div className="section-wrap">
             <div className="section-kicker"><span>02</span> A LOJA DO ABISMO</div>
             <div className="shop-heading">
@@ -262,7 +302,7 @@ function App() {
           </div>
         </section>
 
-        <section className="join-section section-wrap" id="como-jogar">
+        <section data-reveal className="join-section section-wrap" id="como-jogar">
           <div className="join-card">
             <div className="join-sigil"><Compass size={38} /></div>
             <div className="join-copy">
@@ -271,14 +311,14 @@ function App() {
               <p>Prepare seu Minecraft, reúna seus amigos e venha descobrir o que existe além do véu.</p>
             </div>
             <div className="join-actions">
-              <button className="button button-primary" onClick={copyIp}>{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Endereço copiado' : 'Copiar endereço'}</button>
+              <button className={copied ? 'button button-primary is-copied' : 'button button-primary'} onClick={copyIp} aria-live="polite">{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Endereço copiado' : 'Copiar endereço'}</button>
               <span>Java / Bedrock — compatibilidade a confirmar</span>
             </div>
           </div>
         </section>
       </>}</main>
 
-      {loginOpen && <div className="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      {loginOpen && <div className="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title" onClick={event => { if (event.target === event.currentTarget) setLoginOpen(false) }}>
         <form className="login-card" onSubmit={login}>
           <button type="button" className="login-close" onClick={() => setLoginOpen(false)} aria-label="Fechar"><X size={19} /></button>
           <span className="login-mark"><Compass size={24} /></span>
@@ -301,10 +341,17 @@ function App() {
             </>}
           </>}
           {loginNotice && <p className="login-notice" role="status">{loginNotice}</p>}
-          {loginError && <p className="login-error">{loginError}</p>}
+          {loginError && <p className="login-error" role="alert">{loginError}</p>}
           <button className="button button-primary" disabled={loggingIn}>{loggingIn ? (emailCodeRequested ? 'Validando…' : 'Enviando…') : loginMode === 'email' && !emailCodeRequested ? 'Enviar código' : 'Entrar na conta'} <ChevronRight size={17} /></button>
         </form>
       </div>}
+
+      <nav className="bottom-nav" aria-label="Navegação rápida">
+        <a href="#" className={page === 'home' ? 'active' : ''} aria-current={page === 'home' ? 'page' : undefined}><Home size={20} /><span>Início</span></a>
+        <a href="#universo"><Compass size={20} /><span>Universo</span></a>
+        <a href="#loja" className={page === 'store' ? 'active' : ''} aria-current={page === 'store' ? 'page' : undefined}><ShoppingCart size={20} /><span>Loja</span></a>
+        <button type="button" className={page === 'account' ? 'active' : ''} onClick={openAccount}><UserRound size={20} /><span>Conta</span></button>
+      </nav>
 
       <footer className="footer">
         <a className="brand footer-brand" href="#"><span className="brand-mark"><Compass size={20} /></span><span className="brand-copy"><strong>ABYSSAL <em>NEXORIA</em></strong><small>O REINO ALÉM DO VÉU</small></span></a>
@@ -336,15 +383,19 @@ function StorePage({ player, onLogin }) {
   const [verificationMessage, setVerificationMessage] = useState('')
   const verificationBusyRef = useRef(false)
   const [siteNow, setSiteNow] = useState(Date.now())
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [catalogRevision, setCatalogRevision] = useState(0)
 
   useEffect(() => {
     let active = true
+    setLoading(true)
     fetch(api('/v1/site/store/catalog')).then(response => response.ok ? response.json() : Promise.reject())
       .then(data => { if (active) setCatalog(data) })
       .catch(() => { if (active) setError('Não foi possível carregar a loja.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [catalogRevision])
 
   useEffect(() => {
     localStorage.setItem('nexoria-store-cart', JSON.stringify(cart))
@@ -364,7 +415,17 @@ function StorePage({ player, onLogin }) {
     return () => window.clearInterval(timer)
   }, [paymentResult?.expiresAt, paymentResult?.status])
 
-  const visibleProducts = catalog.products.filter(product => category === 'all' || product.categoryId === category)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 350)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  const visibleProducts = catalog.products.filter(product => {
+    if (category !== 'all' && product.categoryId !== category) return false
+    const term = normalizeText(debouncedSearch.trim())
+    if (!term) return true
+    return normalizeText(`${product.name} ${product.description || ''} ${product.category || ''} ${product.productType || ''}`).includes(term)
+  })
   const cartItems = useMemo(() => catalog.products.filter(product => Number(cart[product.id]) > 0), [catalog.products, cart])
   const total = useMemo(() => cartItems.reduce((sum, product) => sum
     + (product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0)) * Number(cart[product.id]), 0), [cartItems, cart, preserveItems])
@@ -491,11 +552,18 @@ function StorePage({ player, onLogin }) {
     </div>
     <div className="store-layout">
       <div className="store-catalog">
+        <label className="store-search">
+          <Search size={18} aria-hidden="true" />
+          <span className="sr-only">Buscar produtos</span>
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar VIP, chave, kit…" autoComplete="off" />
+          {search && <button type="button" onClick={() => setSearch('')} aria-label="Limpar busca"><X size={16} /></button>}
+        </label>
         <nav className="store-categories" aria-label="Categorias da loja">
           <button className={category === 'all' ? 'active' : ''} onClick={() => setCategory('all')}>Todos</button>
           {catalog.categories.map(item => <button key={item.id} className={category === item.id ? 'active' : ''} onClick={() => setCategory(item.id)}>{item.name}</button>)}
         </nav>
-        {loading ? <p className="store-status">Carregando produtos…</p> : visibleProducts.length ? <div className="store-products">
+        {!loading && <p className="store-result-count" role="status">{visibleProducts.length} {visibleProducts.length === 1 ? 'produto encontrado' : 'produtos encontrados'}{category !== 'all' || debouncedSearch ? ' neste filtro' : ''}</p>}
+        {loading ? <div className="store-products" role="status" aria-label="Carregando produtos">{[0,1,2,3,4,5].map(item => <div className="store-product skeleton-card" key={item} aria-hidden="true"><span className="skeleton skeleton-icon" /><span className="skeleton skeleton-line short" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-button" /></div>)}</div> : visibleProducts.length ? <div className="store-products">
           {visibleProducts.map(product => <article className="store-product" key={product.id}>
             <div className="store-product-art">{product.productType === 'vip' ? <Crown size={24} /> : product.productType === 'key' ? <KeyRound size={24} /> : <Package size={24} />}</div>
             <span className="store-product-category">{product.category}</span>
@@ -503,9 +571,9 @@ function StorePage({ player, onLogin }) {
             <p>{product.description || 'Um novo benefício para sua jornada.'}</p>
             {product.productType === 'vip' && <small className="store-product-duration">{product.durationDays ? `${product.durationDays} dias` : 'Permanente'}</small>}
             {product.productType === 'vip' && product.permanentItemsPriceCents > 0 && <label className="store-preserve-option"><input type="checkbox" checked={Boolean(preserveItems[product.id])} onChange={event => setPreserveItems(current => ({ ...current, [product.id]: event.target.checked }))} /> Preservar itens permanentemente <strong>+ {money(product.permanentItemsPriceCents)}</strong></label>}
-            <div className="store-product-bottom"><strong>{money(product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0))}</strong><button className="store-add" onClick={() => changeQuantity(product.id, 1)} aria-label={`Adicionar ${product.name} ao carrinho`} title="Adicionar ao carrinho"><Plus size={17} /></button></div>
+            <div className="store-product-bottom"><strong>{money(product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0))}</strong><button className="store-add" onClick={() => changeQuantity(product.id, 1)} aria-label={`Adicionar ${product.name} ao carrinho`} title="Adicionar ao carrinho"><Plus size={17} /> Adicionar</button></div>
           </article>)}
-        </div> : <div className="store-empty"><ShoppingCart size={25} /><h2>{loading ? 'Carregando…' : 'A loja está sendo preparada.'}</h2><p>{loading ? '' : 'Novos produtos estarão disponíveis em breve.'}</p></div>}
+        </div> : <div className="store-empty"><ShoppingCart size={25} /><h2>{debouncedSearch ? 'Nada encontrado no abismo.' : 'A loja está sendo preparada.'}</h2><p>{debouncedSearch ? `Nenhum produto combina com “${debouncedSearch}”. Tente outro termo ou limpe a busca.` : 'Novos produtos estarão disponíveis em breve.'}</p>{debouncedSearch ? <button className="button button-ghost" onClick={() => { setSearch(''); setCategory('all') }}>Limpar busca e filtros</button> : error && <button className="button button-ghost" onClick={() => { setError(''); setCatalogRevision(value => value + 1) }}><RefreshCw size={16} /> Tentar carregar de novo</button>}</div>}
       </div>
       <aside className="store-cart" aria-label="Carrinho">
         <div className="store-cart-heading"><h2><ShoppingCart size={18} /> Carrinho</h2><span>{cartItems.reduce((count, item) => count + Number(cart[item.id]), 0)}</span></div>

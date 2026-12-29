@@ -64,6 +64,17 @@ function pageFromHash() {
   return HOME_HASHES.includes(hash) ? 'home' : 'notfound'
 }
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const onlyDigits = (value, max) => String(value || '').replace(/\D/g, '').slice(0, max)
+const formatCpf = value => onlyDigits(value, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+const normalizeEmail = value => String(value || '').trim().toLowerCase()
+const isPlausibleEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(value))
+
+function LoadingRows({ label }) {
+  return <div className="loading-rows" role="status" aria-label={label}><span className="sr-only">{label}</span>{[0,1,2,3].map(item => <div className="loading-row" key={item} aria-hidden="true"><span className="skeleton skeleton-icon" /><span><i className="skeleton skeleton-line short" /><i className="skeleton skeleton-line" /></span><i className="skeleton skeleton-pill" /></div>)}</div>
+}
+function BusyProgress({ children }) {
+  return <div className="busy-progress" role="status" aria-live="polite"><span>{children}</span><i aria-hidden="true"><b /></i></div>
+}
 
 
 function HeroAtmosphere() {
@@ -244,8 +255,11 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [loginNotice, setLoginNotice] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
+  const [codeExpiresAt, setCodeExpiresAt] = useState(0)
+  const [loginNow, setLoginNow] = useState(Date.now())
   const [page, setPage] = useState(() => pageFromHash())
 
+  useEffect(() => { if (!emailCodeRequested || !codeExpiresAt) return; const timer = window.setInterval(() => setLoginNow(Date.now()), 1000); return () => window.clearInterval(timer) }, [emailCodeRequested, codeExpiresAt])
   useEffect(() => {
     // Remove os favicons anteriores
     document.querySelectorAll('link[rel*="icon"]').forEach((icon) => {
@@ -322,15 +336,15 @@ function App() {
         ? `/v1/site/auth/email-code/${requestingCode ? 'request' : 'verify'}`
         : '/v1/site/login'
       const body = emailLogin
-        ? { email: loginEmail, ...(requestingCode ? {} : { code: loginCode }) }
-        : credentials
+        ? { email: normalizeEmail(loginEmail), ...(requestingCode ? {} : { code: onlyDigits(loginCode, 6) }) }
+        : { nick: credentials.nick.trim(), password: credentials.password }
       const response = await fetch(api(endpoint), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await response.json().catch(() => ({}))
       if (response.status === 401) throw new Error(emailLogin ? 'Código inválido ou expirado.' : 'Nick ou senha incorretos.')
       if (response.status === 429) throw new Error('Muitas tentativas. Aguarde alguns minutos.')
       if (!response.ok) throw new Error('Serviço indisponível. Tente novamente em instantes.')
       if (requestingCode) {
-        setEmailCodeRequested(true)
+        setEmailCodeRequested(true); setCodeExpiresAt(Date.now() + 5 * 60 * 1000); setLoginNow(Date.now())
         setLoginNotice(data.message || 'Se houver uma conta vinculada a este e-mail, enviaremos um código.')
         return
       }
@@ -510,19 +524,19 @@ function App() {
           </div>
           {loginMode === 'password' ? <>
             <p>Entre com o mesmo nick e senha do servidor. Jogadores Bedrock: use o nick com o ponto no início.</p>
-            <label>Nick<input required value={credentials.nick} onChange={event => setCredentials({ ...credentials, nick: event.target.value })} autoComplete="username" placeholder="Seu nick no Minecraft" /></label>
+            <label>Nick<input required value={credentials.nick} onChange={event => setCredentials({ ...credentials, nick: event.target.value.replace(/\s+/g, '') })} autoComplete="username" placeholder="Seu nick no Minecraft" aria-invalid={credentials.nick.length > 0 && !/^\.?[A-Za-z0-9_]{3,16}$/.test(credentials.nick)} aria-describedby="login-nick-hint" /><small id="login-nick-hint" className="field-hint">{credentials.nick && !/^\.?[A-Za-z0-9_]{3,16}$/.test(credentials.nick) ? 'Use de 3 a 16 letras, números ou _ (Bedrock pode começar com ponto).' : 'Sem espaços; corrigimos a digitação automaticamente.'}</small></label>
             <label>Senha<input required type="password" value={credentials.password} onChange={event => setCredentials({ ...credentials, password: event.target.value })} autoComplete="current-password" placeholder="Sua senha" /></label>
           </> : <>
             <p>Use o e-mail confirmado na sua conta. O código vale por cinco minutos.</p>
-            <label>E-mail<input required type="email" value={loginEmail} onChange={event => setLoginEmail(event.target.value)} autoComplete="email" placeholder="voce@exemplo.com" disabled={emailCodeRequested} /></label>
+            <label>E-mail<input required type="email" value={loginEmail} onChange={event => setLoginEmail(event.target.value.replace(/\s+/g, ''))} onBlur={() => setLoginEmail(normalizeEmail(loginEmail))} autoComplete="email" inputMode="email" placeholder="voce@exemplo.com" disabled={emailCodeRequested} aria-invalid={loginEmail.length > 3 && !isPlausibleEmail(loginEmail)} aria-describedby="login-email-hint" /><small id="login-email-hint" className="field-hint">{loginEmail.length > 3 && !isPlausibleEmail(loginEmail) ? 'Confira o e-mail: falta algo como @dominio.com.' : 'Aceitamos maiúsculas e espaços; normalizamos para você.'}</small></label>
             {emailCodeRequested && <>
-              <label>Código de seis dígitos<input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={loginCode} onChange={event => setLoginCode(event.target.value)} /></label>
-              <button type="button" className="login-change-email" onClick={() => { setEmailCodeRequested(false); setLoginCode(''); setLoginNotice('') }}>Alterar e-mail</button>
+              <label>Código de seis dígitos<input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={loginCode} onChange={event => setLoginCode(onlyDigits(event.target.value, 6))} aria-describedby="login-code-hint" /><small id="login-code-hint" className="field-hint">{loginCode.length}/6 dígitos{codeExpiresAt ? ` · expira em ${formatCountdown(Math.max(0, Math.ceil((codeExpiresAt - loginNow) / 1000)))}` : ''}</small></label>
+              <button type="button" className="login-change-email" onClick={() => { setEmailCodeRequested(false); setCodeExpiresAt(0); setLoginCode(''); setLoginNotice('') }}>Alterar e-mail</button>
             </>}
           </>}
           {loginNotice && <p className="login-notice" role="status">{loginNotice}</p>}
           {loginError && <p className="login-error" role="alert">{loginError}</p>}
-          <button className="button button-primary" disabled={loggingIn}>{loggingIn ? (emailCodeRequested ? 'Validando…' : 'Enviando…') : loginMode === 'email' && !emailCodeRequested ? 'Enviar código' : 'Entrar na conta'} <ChevronRight size={17} /></button>
+          {loggingIn && <BusyProgress>{emailCodeRequested ? 'Validando código com segurança…' : loginMode === 'email' ? 'Enviando código para seu e-mail…' : 'Conferindo sua conta no servidor…'}</BusyProgress>}<button className="button button-primary" disabled={loggingIn} aria-busy={loggingIn}>{loggingIn ? (emailCodeRequested ? 'Validando…' : 'Enviando…') : loginMode === 'email' && !emailCodeRequested ? 'Enviar código' : 'Entrar na conta'} <ChevronRight size={17} /></button>
         </form>
       </div>}
 
@@ -573,6 +587,8 @@ function StorePage({ player, onLogin }) {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [catalogRevision, setCatalogRevision] = useState(0)
+  const [visibleLimit, setVisibleLimit] = useState(9)
+  const [addedId, setAddedId] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -613,6 +629,8 @@ function StorePage({ player, onLogin }) {
     if (!term) return true
     return normalizeText(`${product.name} ${product.description || ''} ${product.category || ''} ${product.productType || ''}`).includes(term)
   })
+  useEffect(() => { setVisibleLimit(9) }, [category, debouncedSearch])
+  const shownProducts = visibleProducts.slice(0, visibleLimit)
   const cartItems = useMemo(() => catalog.products.filter(product => Number(cart[product.id]) > 0), [catalog.products, cart])
   const total = useMemo(() => cartItems.reduce((sum, product) => sum
     + (product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0)) * Number(cart[product.id]), 0), [cartItems, cart, preserveItems])
@@ -751,16 +769,17 @@ function StorePage({ player, onLogin }) {
         </nav>
         {!loading && <p className="store-result-count" role="status">{visibleProducts.length} {visibleProducts.length === 1 ? 'produto encontrado' : 'produtos encontrados'}{category !== 'all' || debouncedSearch ? ' neste filtro' : ''}</p>}
         {loading ? <div className="store-products" role="status" aria-label="Carregando produtos">{[0,1,2,3,4,5].map(item => <div className="store-product skeleton-card" key={item} aria-hidden="true"><span className="skeleton skeleton-icon" /><span className="skeleton skeleton-line short" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-button" /></div>)}</div> : visibleProducts.length ? <div className="store-products">
-          {visibleProducts.map(product => <article className="store-product" key={product.id}>
+          {shownProducts.map(product => <article className="store-product" key={product.id}>
             <div className="store-product-art">{product.productType === 'vip' ? <Crown size={24} /> : product.productType === 'key' ? <KeyRound size={24} /> : <Package size={24} />}</div>
             <span className="store-product-category">{product.category}</span>
             <h2>{product.name}</h2>
             <p>{product.description || 'Um novo benefício para sua jornada.'}</p>
             {product.productType === 'vip' && <small className="store-product-duration">{product.durationDays ? `${product.durationDays} dias` : 'Permanente'}</small>}
             {product.productType === 'vip' && product.permanentItemsPriceCents > 0 && <label className="store-preserve-option"><input type="checkbox" checked={Boolean(preserveItems[product.id])} onChange={event => setPreserveItems(current => ({ ...current, [product.id]: event.target.checked }))} /> Preservar itens permanentemente <strong>+ {money(product.permanentItemsPriceCents)}</strong></label>}
-            <div className="store-product-bottom"><strong>{money(product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0))}</strong><button className="store-add" onClick={() => changeQuantity(product.id, 1)} aria-label={`Adicionar ${product.name} ao carrinho`} title="Adicionar ao carrinho"><Plus size={17} /> Adicionar</button></div>
+            <div className="store-product-bottom"><strong>{money(product.priceCents + (preserveItems[product.id] ? product.permanentItemsPriceCents : 0))}</strong><button className="store-add" onClick={() => { changeQuantity(product.id, 1); setAddedId(product.id); window.setTimeout(() => setAddedId(current => current === product.id ? null : current), 1400) }} aria-label={`Adicionar ${product.name} ao carrinho`} title="Adicionar ao carrinho">{addedId === product.id ? <><Check size={17} /> Adicionado</> : <><Plus size={17} /> Adicionar</>}</button></div>
           </article>)}
         </div> : <div className="store-empty"><ShoppingCart size={25} /><h2>{debouncedSearch ? 'Nada encontrado no abismo.' : 'A loja está sendo preparada.'}</h2><p>{debouncedSearch ? `Nenhum produto combina com “${debouncedSearch}”. Tente outro termo ou limpe a busca.` : 'Novos produtos estarão disponíveis em breve.'}</p>{debouncedSearch ? <button className="button button-ghost" onClick={() => { setSearch(''); setCategory('all') }}>Limpar busca e filtros</button> : error && <button className="button button-ghost" onClick={() => { setError(''); setCatalogRevision(value => value + 1) }}><RefreshCw size={16} /> Tentar carregar de novo</button>}</div>}
+        {!loading && visibleProducts.length > shownProducts.length && <button type="button" className="button button-ghost store-show-more" onClick={() => setVisibleLimit(value => value + 9)}>Mostrar mais produtos ({visibleProducts.length - shownProducts.length} restantes)</button>}
       </div>
       <aside className="store-cart" aria-label="Carrinho">
         <div className="store-cart-heading"><h2><ShoppingCart size={18} /> Carrinho</h2><span>{cartItems.reduce((count, item) => count + Number(cart[item.id]), 0)}</span></div>
@@ -777,12 +796,12 @@ function StorePage({ player, onLogin }) {
           {paymentResult?.status === 'approved' ? <div className="store-payment-state success"><Check size={19} /><div><strong>Pagamento aprovado</strong><small>Seu pedido foi confirmado.</small></div></div> : paymentResult?.expiresAt && Number(paymentResult.expiresAt) <= siteNow ? <div className="store-payment-state failed"><Clock3 size={19} /><div><strong>QR Code Pix expirado</strong><small>Este código não aceita mais pagamentos. Gere um novo para continuar.</small></div><button className="button button-primary store-new-pix" onClick={() => { setPaymentResult(null); setPendingOrderId(''); setVerificationMessage('') }}>Gerar novo QR Code <RefreshCw size={15} /></button></div> : paymentResult?.status === 'pending' || paymentResult?.status === 'in_process' ? <div className="store-payment-state"><Clock3 size={19} /><div><strong>Aguardando confirmação</strong><small>{paymentResult.pixQrCode ? `Pague com o Pix para concluir o pedido. Expira em ${formatCountdown(Math.max(0, Math.ceil((Number(paymentResult.expiresAt) - siteNow) / 1000)))}` : 'Estamos aguardando a confirmação do Mercado Pago.'}</small></div>
             {paymentResult.pixQrCodeBase64 && <img className="store-pix-qr" src={`data:image/png;base64,${paymentResult.pixQrCodeBase64}`} alt="QR Code Pix para pagamento" />}
             {paymentResult.pixQrCode && <label className="store-pix-code">Código Pix<input readOnly value={paymentResult.pixQrCode} onFocus={event => event.target.select()} /></label>}
-            {verificationMessage && <small className="store-payment-verification-message" role="status">{verificationMessage}</small>}
+            <small className="store-payment-verification-message" role="status">{verificationMessage || 'Consulta automática a cada 15 segundos; você não precisa atualizar a página.'}</small>
             <button className="button button-ghost store-payment-verify" onClick={() => refreshPaymentStatus(true)} disabled={verificationBusy}><RefreshCw size={15} />{verificationBusy ? 'Consultando…' : 'Já paguei'}</button>
             {paymentResult.ticketUrl && <a className="button button-ghost" href={paymentResult.ticketUrl} target="_blank" rel="noreferrer">Abrir boleto</a>}
           </div> : paymentResult?.status === 'failed' ? <div className="store-payment-state failed"><X size={19} /><div><strong>Pagamento não concluído</strong><small>Tente iniciar outro pagamento.</small></div></div> : MP_PUBLIC_KEY ? <>
             <p className="store-payment-hint">Informe os dados solicitados pelo Mercado Pago.</p>
-            <label className="store-payer-cpf">CPF do titular (obrigatório para Pix)<input inputMode="numeric" autoComplete="off" maxLength={11} placeholder="11 números" value={payerCpf} onChange={event => { const value = event.target.value.replace(/\D/g, '').slice(0, 11); payerCpfRef.current = value; setPayerCpf(value) }} /></label>
+            <label className="store-payer-cpf">CPF do titular (obrigatório para Pix)<input inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={formatCpf(payerCpf)} aria-invalid={payerCpf.length === 11 && !isValidCpf(payerCpf)} aria-describedby="payer-cpf-hint" onChange={event => { const value = onlyDigits(event.target.value, 11); payerCpfRef.current = value; setPayerCpf(value) }} /><small id="payer-cpf-hint" className={`field-hint ${payerCpf.length === 11 ? (isValidCpf(payerCpf) ? 'is-valid' : 'is-invalid') : ''}`}>{payerCpf.length === 11 ? (isValidCpf(payerCpf) ? 'CPF válido.' : 'CPF inválido; confira os números.') : `${payerCpf.length}/11 números; a máscara é automática.`}</small></label>{checkoutBusy && <BusyProgress>Preparando pagamento seguro no Mercado Pago… não feche esta tela.</BusyProgress>}
             <Payment
               initialization={paymentInitialization}
               customization={MP_PAYMENT_CUSTOMIZATION}
@@ -1362,7 +1381,9 @@ function StoreTransactions({ admin, access, onAccessChange }) {
   async function saveAccess(role, canView) {
     const roles = access.roles.filter(item => item.canView).map(item => item.role)
     const nextRoles = canView ? [...new Set([...roles, role])] : roles.filter(item => item !== role)
-    setBusy(true); setError(''); setNotice('')
+    const previousAccess = access
+    onAccessChange({ canView: true, roles: access.roles.map(item => ({ ...item, canView: nextRoles.includes(item.role) })) })
+    setBusy(true); setError(''); setNotice('Salvando permissões…')
     try {
       const response = await fetch(api('/v1/site/admin/store/transactions/access'), {
         method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
@@ -1373,7 +1394,7 @@ function StoreTransactions({ admin, access, onAccessChange }) {
       const updated = { canView: true, roles: data.roles }
       onAccessChange(updated)
       setNotice('Permissões das transações atualizadas.')
-    } catch (requestError) { setError(requestError.message) } finally { setBusy(false) }
+    } catch (requestError) { onAccessChange(previousAccess); setNotice(''); setError(requestError.message) } finally { setBusy(false) }
   }
 
   async function clearTransactions() {
@@ -1395,7 +1416,7 @@ function StoreTransactions({ admin, access, onAccessChange }) {
     </section>}
     <div className="transaction-toolbar"><label>Status<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todas</option><option value="pending">Iniciadas / pendentes</option><option value="paid">Finalizadas / pagas</option><option value="failed">Não concluídas</option></select></label><div className="transaction-toolbar-actions"><button className="refresh-button" onClick={() => setRevision(value => value + 1)}><RefreshCw size={14} /> Atualizar</button>{isOwner && <button className="transaction-clear-button" onClick={clearTransactions} disabled={clearing}><Trash2 size={14} />{clearing ? 'Limpando…' : 'Limpar transações'}</button>}</div></div>
     {error && <p className="login-error" role="alert">{error}</p>}{notice && <p className="admin-notice" role="status">{notice}</p>}
-    {loading ? <p className="store-status">Carregando transações…</p> : orders.length ? <div className="transaction-table-wrap"><table className="transaction-table"><thead><tr><th>Pedido / jogador</th><th>Data e hora</th><th>Valor</th><th>Pagamento</th><th>Status</th><th>Entrega</th><th>Produtos</th></tr></thead><tbody>{orders.map(order => <tr key={order.id}>
+    {loading ? <LoadingRows label="Carregando transações" /> : orders.length ? <div className="transaction-table-wrap"><table className="transaction-table"><thead><tr><th>Pedido / jogador</th><th>Data e hora</th><th>Valor</th><th>Pagamento</th><th>Status</th><th>Entrega</th><th>Produtos</th></tr></thead><tbody>{orders.map(order => <tr key={order.id}>
       <td><strong>{order.player}</strong><small title={order.id}>{order.id.slice(0, 8)}</small></td>
       <td><span>{date(order.createdAt)}</span><small>Atualizado {date(order.updatedAt)}</small></td>
       <td><strong>{money(order.amountCents)}</strong></td>
@@ -1486,10 +1507,10 @@ function StoreFinance() {
     </section>
     <div className="finance-ledgers">
       <section className="finance-section"><div className="finance-section-heading"><div><h2>Vendas pagas</h2><p>{monthLabel}</p></div></div>
-        {loading ? <p className="store-status">Carregando fechamento…</p> : report.sales.length ? <div className="finance-entry-list">{report.sales.map(sale => <article key={sale.id}><div><strong>{sale.player}</strong><small>{formatSiteDateTime(sale.paidAt)} · {sale.paymentMethodId === 'pix' ? 'Pix' : sale.paymentMethodId || 'Meio não informado'}</small></div><strong>{money(sale.amountCents)}</strong></article>)}</div> : <p className="admin-empty">Nenhuma venda paga neste mês.</p>}
+        {loading ? <LoadingRows label="Carregando fechamento" /> : report.sales.length ? <div className="finance-entry-list">{report.sales.map(sale => <article key={sale.id}><div><strong>{sale.player}</strong><small>{formatSiteDateTime(sale.paidAt)} · {sale.paymentMethodId === 'pix' ? 'Pix' : sale.paymentMethodId || 'Meio não informado'}</small></div><strong>{money(sale.amountCents)}</strong></article>)}</div> : <p className="admin-empty">Nenhuma venda paga neste mês.</p>}
       </section>
       <section className="finance-section"><div className="finance-section-heading"><div><h2>Despesas registradas</h2><p>{monthLabel}</p></div></div>
-        {loading ? <p className="store-status">Carregando fechamento…</p> : report.expenses.length ? <div className="finance-entry-list">{report.expenses.map(expense => <article key={expense.id}><div><strong>{expense.description}</strong><small>{expense.category} · {expenseDateLabel(expense.expenseDate)} · Por {expense.createdBy}</small></div><strong>{money(expense.amountCents)}</strong><button className="finance-expense-delete" onClick={() => removeExpense(expense)} disabled={deletingId === expense.id} aria-label={`Excluir despesa ${expense.description}`} title="Excluir despesa"><Trash2 size={15} /></button></article>)}</div> : <p className="admin-empty">Nenhuma despesa neste mês.</p>}
+        {loading ? <LoadingRows label="Carregando fechamento" /> : report.expenses.length ? <div className="finance-entry-list">{report.expenses.map(expense => <article key={expense.id}><div><strong>{expense.description}</strong><small>{expense.category} · {expenseDateLabel(expense.expenseDate)} · Por {expense.createdBy}</small></div><strong>{money(expense.amountCents)}</strong><button className="finance-expense-delete" onClick={() => removeExpense(expense)} disabled={deletingId === expense.id} aria-label={`Excluir despesa ${expense.description}`} title="Excluir despesa"><Trash2 size={15} /></button></article>)}</div> : <p className="admin-empty">Nenhuma despesa neste mês.</p>}
       </section>
     </div>
   </div>
@@ -1723,7 +1744,7 @@ function StoreEditor() {
   return <div className="admin-workspace store-editor">
     <div className="admin-toolbar"><div><strong>Catálogo da loja</strong><small>Gerencie categorias, ofertas e disponibilidade.</small></div><button className="refresh-button" onClick={() => setEditorMode(value => !value)}>{editorMode ? 'Sair do modo editor' : <><Pencil size={14} /> Ativar modo editor</>}</button></div>
     {error && <p className="login-error" role="alert">{error}</p>}{notice && <p className="admin-notice" role="status">{notice}</p>}
-    {loading ? <p className="store-status">Carregando catálogo…</p> : <>
+    {loading ? <LoadingRows label="Carregando catálogo" /> : <>
       {editorMode && <>
         <section className="store-admin-section"><h2>Categorias</h2>
           <form className="store-category-form" onSubmit={saveCategory}><label>{categoryForm.id ? 'Editar categoria' : 'Nova categoria'}<input required minLength={2} maxLength={40} value={categoryForm.name} onChange={event => setCategoryForm(current => ({ ...current, name: event.target.value }))} placeholder="Ex.: VIPs" /></label><button className="button button-primary" disabled={busy}>{categoryForm.id ? 'Salvar' : 'Criar'} <Save size={15} /></button>{categoryForm.id && <button className="admin-back" type="button" onClick={() => setCategoryForm({ id: null, name: '' })}>Cancelar</button>}</form>

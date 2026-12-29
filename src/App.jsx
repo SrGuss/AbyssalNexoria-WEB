@@ -246,8 +246,20 @@ function App() {
             <div className="portal-hero-glow" />
             <div className="portal-hero-fog fog-a" />
             <div className="portal-hero-fog fog-b" />
-            {Array.from({ length: 18 }, (_, index) => (
-              <span className="portal-particle" key={index} style={{ '--i': index }} />
+            {Array.from({ length: 30 }, (_, index) => (
+              <span
+                className="portal-particle"
+                key={index}
+                style={{
+                  '--i': index,
+                  '--x': `${18 + ((index * 37) % 72)}%`,
+                  '--y': `${6 + ((index * 23) % 34)}%`,
+                  '--s': `${5 + (index % 4) * 2}px`,
+                  '--d': `${5.2 + (index % 6) * .75}s`,
+                  '--delay': `${index * -.43}s`,
+                  '--drift': `${((index % 7) - 3) * 16}px`,
+                }}
+              />
             ))}
           </div>
           <div className="hero-grid" aria-hidden="true" />

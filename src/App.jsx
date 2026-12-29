@@ -241,21 +241,19 @@ function App() {
       ) : <>
         <section className="hero" id="inicio">
           <div className="hero-scene" aria-hidden="true">
-            <img className="hero-scene-img" src="/hero-portal-abissal.webp" alt="" />
-            <div className="hero-scene-shade" />
-            <div className="portal-hero-glow" />
-            <div className="portal-hero-fog fog-a" />
-            <div className="portal-hero-fog fog-b" />
-            {Array.from({ length: 30 }, (_, index) => (
+            <div className="hero-fog fog-a" />
+            <div className="hero-fog fog-b" />
+            <div className="hero-fog fog-c" />
+            {Array.from({ length: 42 }, (_, index) => (
               <span
-                className="portal-particle"
+                className="hero-particle"
                 key={index}
                 style={{
                   '--i': index,
-                  '--x': `${18 + ((index * 37) % 72)}%`,
-                  '--y': `${6 + ((index * 23) % 34)}%`,
-                  '--s': `${5 + (index % 4) * 2}px`,
-                  '--d': `${5.2 + (index % 6) * .75}s`,
+                  '--x': `${3 + ((index * 37) % 94)}%`,
+                  '--y': `${4 + ((index * 23) % 72)}%`,
+                  '--s': `${3 + (index % 5) * 2}px`,
+                  '--d': `${8 + (index % 7) * 1.35}s`,
                   '--delay': `${index * -.43}s`,
                   '--drift': `${((index % 7) - 3) * 16}px`,
                 }}

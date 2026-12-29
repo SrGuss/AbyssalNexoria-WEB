@@ -1100,3 +1100,49 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
   .otp-field.is-merged .otp-box{transform:none;opacity:.25}
   .otp-field.is-merged .otp-dots span{opacity:1;background:#fff;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6) + var(--ox)),var(--oy)) scale(1.15)}
 }
+
+/* Painel administrativo: margens, abas e cartões sem corte */
+.admin-session{min-width:0;padding-bottom:110px}
+.admin-session-heading,.admin-session-panel,.admin-tabs,.admin-workspace{min-width:0}
+.admin-workspace{padding:20px;border:1px solid var(--line);border-radius:20px}
+.admin-tabs{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+  padding:6px 6px 0;mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent)}
+.admin-tabs button{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap;min-height:48px;padding:0 16px}
+.admin-toolbar,.finance-toolbar,.transaction-toolbar,.finance-section-heading{min-width:0;flex-wrap:wrap}
+.admin-toolbar>label,.finance-toolbar>label,.transaction-toolbar>label{flex:1 1 220px;min-width:0}
+.admin-session button,.admin-session .button,.admin-session select{min-height:48px}
+.admin-dismiss,.finance-expense-delete{min-width:48px;min-height:48px}
+.admin-account-list,.admin-role-list,.admin-action-list,.admin-staff-list{gap:12px;border-top:0}
+.admin-account-row,.admin-role-row,.admin-action-row,.admin-staff-row{padding:16px;border:1px solid var(--line)}
+.admin-account-row small,.admin-role-row small,.admin-action-row small,.admin-staff-row small,
+.finance-entry-list article>div strong,.finance-entry-list article>div small{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.admin-session code,.admin-session td,.admin-session th{overflow-wrap:anywhere}
+.admin-role-form,.admin-action-form,.admin-email-policy,.vip-admin-action-form,.vip-admin-action-history{padding:18px}
+.transaction-table-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+@media(max-width:820px){
+  .admin-session{padding:36px 16px 130px}
+  .admin-session-heading h1{font-size:34px;overflow-wrap:anywhere}
+  .admin-session-panel{max-width:none;flex-wrap:wrap;padding:16px}
+  .admin-session-status{margin-left:0}
+  .admin-workspace{padding:16px;border-radius:18px}
+  .admin-toolbar,.finance-toolbar,.transaction-toolbar,.finance-section-heading{align-items:stretch;flex-direction:column}
+  .admin-toolbar>*,.finance-toolbar>*,.transaction-toolbar>*{width:100%}
+  .admin-account-row,.admin-role-row,.admin-action-row,.admin-staff-row{grid-template-columns:minmax(0,1fr);gap:10px;padding:16px}
+  .admin-account-row>div:nth-child(2),.admin-account-row>button,.admin-staff-row select,.admin-staff-row .admin-dismiss{grid-column:auto;grid-row:auto;width:100%}
+  .admin-role-actions,.admin-form-actions,.transaction-toolbar-actions{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+  .admin-role-actions button,.admin-form-actions .button,.transaction-toolbar-actions button{width:100%}
+  .admin-role-form,.finance-expense-form,.vip-config-actions-page,.vip-config-layout{grid-template-columns:minmax(0,1fr)!important}
+  .finance-summary{grid-template-columns:minmax(0,1fr)}
+  .finance-ledgers{grid-template-columns:minmax(0,1fr)}
+  .finance-entry-list article{grid-template-columns:minmax(0,1fr) auto;padding:14px 4px}
+  .finance-entry-list .finance-expense-delete{grid-column:2}
+  .transaction-table{min-width:0;width:100%}
+  .transaction-table thead{display:none}
+  .transaction-table tr{display:grid;gap:6px;padding:14px;border-bottom:1px solid var(--line)}
+  .transaction-table td{display:block;padding:2px 0;border:0;white-space:normal}
+  .vip-config-fields,.vip-config-inline-fields,.vip-config-item-fields,.vip-config-attributes{grid-template-columns:minmax(0,1fr)!important}
+  .admin-email-policy>label:not(.admin-email-policy-toggle){max-width:none}
+  .admin-email-policy .button{width:100%;justify-self:stretch}
+  .admin-temporary-password{flex-wrap:wrap;padding:14px}
+  .admin-temporary-password code{flex:1 1 100%}
+}

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Payment, initMercadoPago } from '@mercadopago/sdk-react'
-import VipConfigEditor from './VipConfigEditor.jsx'
 import {
   ArrowUpRight, Menu, X, Copy, Check, Shield, Sparkles, Package, ShoppingCart,
   Sword, Crown, Gem, Compass, ChevronRight, Gamepad2, LogIn, LogOut, LockKeyhole,
@@ -867,7 +866,6 @@ function AdminPanel() {
   const [transactionAccess, setTransactionAccess] = useState({ canView: false, roles: [] })
   const [accounts, setAccounts] = useState([])
   const [roles, setRoles] = useState([])
-  const [luckPermsCatalog, setLuckPermsCatalog] = useState({ available: false, syncedAt: null, groups: [] })
   const [actions, setActions] = useState([])
   const [staff, setStaff] = useState([])
   const [emailPolicy, setEmailPolicy] = useState({ required: false, deadlineHours: 72 })
@@ -875,8 +873,6 @@ function AdminPanel() {
   const [reload, setReload] = useState(0)
   const [selectedAccount, setSelectedAccount] = useState(null)
   const [actionForm, setActionForm] = useState({ action: 'kick', reason: '', days: '', minutes: 30, roleId: '' })
-  const [roleForm, setRoleForm] = useState({ name: '', group: '' })
-  const [editingRoleId, setEditingRoleId] = useState(null)
   const [staffForm, setStaffForm] = useState({ nick: '', role: 'moderator' })
   const [temporaryPassword, setTemporaryPassword] = useState('')
   const [otpShake, setOtpShake] = useState(0)
@@ -905,15 +901,13 @@ function AdminPanel() {
     Promise.all([
       fetch(api(`/v1/site/admin/accounts?search=${query}`), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()),
       fetch(api('/v1/site/admin/roles'), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()),
-      fetch(api('/v1/site/admin/luckperms/groups'), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()),
       fetch(api('/v1/site/admin/actions'), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()),
       admin.role === 'owner' ? fetch(api('/v1/site/admin/staff'), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()) : Promise.resolve(null),
       admin.role === 'owner' ? fetch(api('/v1/site/admin/security/email-policy'), { credentials: 'include' }).then(response => response.ok ? response.json() : Promise.reject()) : Promise.resolve(null),
-    ]).then(([accountData, roleData, groupsData, actionData, staffData, emailPolicyData]) => {
+    ]).then(([accountData, roleData, actionData, staffData, emailPolicyData]) => {
       if (!active) return
       setAccounts(accountData.accounts)
       setRoles(roleData.roles)
-      setLuckPermsCatalog(groupsData)
       setActions(actionData.actions)
       if (staffData) setStaff(staffData.staff)
       if (emailPolicyData) setEmailPolicy(emailPolicyData)
@@ -1020,43 +1014,6 @@ function AdminPanel() {
     } finally { setBusy(false) }
   }
 
-  async function createRole(event) {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const editing = editingRoleId != null
-      const response = await fetch(api(editing ? `/v1/site/admin/roles/${editingRoleId}` : '/v1/site/admin/roles'), {
-        method: editing ? 'PATCH' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(roleForm),
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(adminError(data.error))
-      setRoleForm({ name: '', group: '' })
-      setEditingRoleId(null)
-      setNotice(editing ? 'Mapeamento atualizado.' : 'Cargo mapeado ao grupo LuckPerms.')
-      setReload(value => value + 1)
-    } catch (requestError) {
-      setError(requestError.message || 'Não foi possível salvar o cargo.')
-    } finally { setBusy(false) }
-  }
-
-  async function deleteRole(role) {
-    if (!window.confirm(`Remover o mapeamento “${role.name}”?`)) return
-    const response = await fetch(api(`/v1/site/admin/roles/${role.id}`), { method: 'DELETE', credentials: 'include' })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) return setError(adminError(data.error))
-    setNotice('Mapeamento removido.')
-    if (editingRoleId === role.id) { setEditingRoleId(null); setRoleForm({ name: '', group: '' }) }
-    setReload(value => value + 1)
-  }
-
-  function editRole(role) {
-    setEditingRoleId(role.id)
-    setRoleForm({ name: role.name, group: role.group })
-  }
-
   async function inviteStaff(event) {
     event.preventDefault()
     setBusy(true)
@@ -1132,7 +1089,7 @@ function AdminPanel() {
     <div className="admin-session-heading"><div><div className="section-kicker"><span>ABYSSAL NEXORIA · ADMINISTRAÇÃO</span></div><h1>Painel <span>administrativo.</span></h1></div><button className="refresh-button" onClick={logout}><LogOut size={15} /> Sair</button></div>
     <div className="admin-session-panel"><span className="login-mark"><Shield size={22} /></span><div><strong>{admin.nick}</strong><small>{staffRoleLabel(admin.role || 'owner')}</small></div><span className="admin-session-status">Autenticado</span></div>
     <nav className="admin-tabs" aria-label="Seções administrativas">
-      {[['accounts', 'Contas'], ['actions', 'Atividades'], ...(transactionAccess.canView ? [['transactions', 'Transações'], ['finance', 'Financeiro']] : []), ...(['owner', 'admin'].includes(admin.role) ? [['store', 'Loja'], ['vip-config', 'VIPs e Kits']] : []), ...(admin.role === 'owner' ? [['roles', 'Cargos'], ['staff', 'Equipe'], ['security', 'Segurança']] : [])].map(([key, label]) => <button key={key} className={tab === key ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab(key)}>{label}</button>)}
+      {[['accounts', 'Contas'], ['actions', 'Atividades'], ...(transactionAccess.canView ? [['transactions', 'Transações'], ['finance', 'Financeiro']] : []), ...(['owner', 'admin'].includes(admin.role) ? [['store', 'Loja']] : []), ...(admin.role === 'owner' ? [['staff', 'Equipe'], ['security', 'Segurança']] : [])].map(([key, label]) => <button key={key} className={tab === key ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab(key)}>{label}</button>)}
     </nav>
     {error && <p className="login-error" role="alert">{error}</p>}
     {notice && <p className="admin-notice" role="status">{notice}</p>}
@@ -1140,7 +1097,6 @@ function AdminPanel() {
     {tab === 'transactions' && transactionAccess.canView && <StoreTransactions admin={admin} access={transactionAccess} onAccessChange={setTransactionAccess} />}
     {tab === 'finance' && transactionAccess.canView && <StoreFinance />}
     {tab === 'store' && ['owner', 'admin'].includes(admin.role) && <StoreEditor />}
-    {tab === 'vip-config' && ['owner', 'admin'].includes(admin.role) && <VipConfigEditor api={api} />}
     {tab === 'accounts' && <div className="admin-workspace">
       <div className="admin-toolbar"><label>Buscar conta<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nick do servidor" /></label><button className="refresh-button" onClick={() => setReload(value => value + 1)}>Atualizar</button></div>
       <div className="admin-account-list">{accounts.map(account => <article className="admin-account-row" key={account.id}>
@@ -1159,12 +1115,6 @@ function AdminPanel() {
         {actionForm.action === 'set_role' && <label>Cargo<select required value={actionForm.roleId} onChange={event => setActionForm(current => ({ ...current, roleId: event.target.value }))}><option value="">Selecione</option>{roles.map(role => <option key={role.id} value={role.id}>{role.name} · {role.group}</option>)}</select></label>}
         <div className="admin-form-actions"><button className="button button-primary" type="submit" disabled={busy || (actionForm.action === 'set_role' && roles.length === 0)}>{busy ? 'Enviando…' : actionLabel(actionForm.action)} <ChevronRight size={17} /></button><button type="button" className="admin-back" onClick={() => setSelectedAccount(null)}>Cancelar</button></div>
       </form>}
-    </div>}
-    {tab === 'roles' && <div className="admin-workspace">
-      <div className="admin-lp-status"><div><strong>{luckPermsCatalog.available ? `${luckPermsCatalog.groups.length} grupos detectados` : 'LuckPerms indisponível'}</strong><small>{luckPermsCatalog.syncedAt ? `Sincronizado ${luckPermsCatalog.syncedAt}` : 'Aguardando sincronização da Bridge'}</small></div><button className="refresh-button" onClick={() => setReload(value => value + 1)}>Atualizar lista</button></div>
-      {!luckPermsCatalog.available && <p className="admin-lp-warning">Confirme que LuckPerms e a NexoriaBridge atualizada estão ativos no servidor.</p>}
-      <form className="admin-role-form" onSubmit={createRole}><label>Nome do cargo<input required minLength={2} maxLength={32} value={roleForm.name} onChange={event => setRoleForm(current => ({ ...current, name: event.target.value }))} placeholder="Ex.: Guardião" /></label><label>Grupo LuckPerms<select required disabled={!luckPermsCatalog.available} value={roleForm.group} onChange={event => setRoleForm(current => ({ ...current, group: event.target.value }))}><option value="">Selecione um grupo</option>{roleForm.group && !luckPermsCatalog.groups.includes(roleForm.group) && <option value={roleForm.group}>{roleForm.group} · grupo não encontrado</option>}{luckPermsCatalog.groups.filter(group => group.toLowerCase() !== 'default').map(group => <option key={group} value={group}>{group}</option>)}</select></label><div className="admin-role-form-actions"><button className="button button-primary" type="submit" disabled={busy || !luckPermsCatalog.available || !roleForm.group}>{busy ? 'Salvando…' : editingRoleId ? 'Salvar mapping' : 'Adicionar cargo'} <ChevronRight size={17} /></button>{editingRoleId && <button className="admin-back" type="button" onClick={() => { setEditingRoleId(null); setRoleForm({ name: '', group: '' }) }}>Cancelar edição</button>}</div></form>
-      <div className="admin-role-list">{roles.map(role => <article className="admin-role-row" key={role.id}><div><strong>{role.name}</strong><small>{luckPermsCatalog.groups.includes(role.group) ? 'Grupo detectado' : 'Grupo não encontrado no LuckPerms'}</small></div><code>{role.group}</code><div className="admin-role-actions"><button className="refresh-button" onClick={() => editRole(role)}>Editar</button><button className="admin-dismiss" onClick={() => deleteRole(role)} aria-label={`Remover ${role.name}`} title="Remover mapeamento"><X size={16} /></button></div></article>)}{roles.length === 0 && <p className="admin-empty">Nenhum cargo mapeado ainda.</p>}</div>
     </div>}
     {tab === 'actions' && <div className="admin-workspace"><div className="admin-toolbar"><strong>Fila e histórico recente</strong><button className="refresh-button" onClick={() => setReload(value => value + 1)}>Atualizar</button></div><div className="admin-action-list">{actions.map(action => <article className="admin-action-row" key={action.id}><div><strong>{actionLabel(action.action)} · {action.nick}</strong><small>Por {action.actor} · {formatSiteDateTime(action.createdAt)}</small></div><span className={`admin-action-status ${action.status}`}>{action.status === 'done' ? 'Concluída' : action.status === 'error' ? 'Falhou' : 'Pendente'}</span><small>{action.result || ''}</small></article>)}{actions.length === 0 && <p className="admin-empty">Nenhuma ação registrada.</p>}</div></div>}
     {tab === 'staff' && admin.role === 'owner' && <div className="admin-workspace">

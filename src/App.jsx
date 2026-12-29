@@ -1176,7 +1176,7 @@ function AdminPanel() {
         <label>Senha do servidor<input name="serverPassword" type="password" value={form.serverPassword} onChange={update} required autoComplete="current-password" /></label>
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : 'Gerar código de acesso'} <ChevronRight size={17} /></button>
       </form> : <form onSubmit={authenticate}>
-        <OtpCodeInput value={form.token} onChange={token => setForm(current => ({ ...current, token }))} hasError={Boolean(error)} shakeKey={otpShake} />
+        <OtpCodeInput value={form.token} onChange={token => { setForm(current => ({ ...current, token })); if (error) setError('') }} hasError={Boolean(error)} shakeKey={otpShake} />
         <label>Senha administrativa<input name="adminPassword" type="password" value={form.adminPassword} onChange={update} required minLength={setupRequired ? 12 : 1} autoComplete={setupRequired ? 'new-password' : 'current-password'} /></label>
         {setupRequired && <label>Confirme a senha administrativa<input name="confirmation" type="password" value={form.confirmation} onChange={update} required minLength={12} autoComplete="new-password" /></label>}
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : setupRequired ? 'Criar acesso administrativo' : 'Entrar'} <ChevronRight size={17} /></button>

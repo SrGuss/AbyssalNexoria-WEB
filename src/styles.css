@@ -1035,15 +1035,13 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 .otp-stage{position:relative;padding-top:22px}
 .otp-dots{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;pointer-events:none}
 .otp-dots span{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#22d3ee);
-  box-shadow:0 0 12px rgba(103,232,249,.85),0 0 26px rgba(167,139,250,.55);
-  animation:otp-dot-drop .7s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i)*90ms)}
+  box-shadow:0 0 10px rgba(103,232,249,.8);
+  animation:otp-dot-drop .45s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i)*45ms);will-change:transform,opacity}
 .otp-dots span.filled{background:#67e8f9;box-shadow:0 0 16px rgba(103,232,249,1),0 0 34px rgba(34,211,238,.7)}
 .otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .otp-box{position:relative;border-radius:14px;padding:1px;overflow:hidden;
   background:linear-gradient(160deg,rgba(167,139,250,.15),rgba(34,211,238,.08));
-  animation:otp-box-draw .65s ease both;animation-delay:calc(120ms + var(--i)*90ms)}
-.otp-box::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 68%,rgba(103,232,249,.95) 82%,rgba(167,139,250,.9) 92%,transparent 100%);
-  animation:otp-light-sweep .8s ease both;animation-delay:calc(120ms + var(--i)*90ms)}
+  animation:otp-box-draw .4s ease both;animation-delay:calc(60ms + var(--i)*45ms);will-change:transform,opacity}
 .otp-box input{position:relative;z-index:1;width:100%;min-height:58px;border:0;border-radius:13px;text-align:center;
   font-size:24px;font-weight:800;letter-spacing:0;color:#fff;background:rgba(10,7,24,.92);caret-color:#67e8f9}
 .otp-box i{position:absolute;z-index:2;left:50%;bottom:7px;width:7px;height:7px;border-radius:50%;transform:translateX(-50%) scale(0);

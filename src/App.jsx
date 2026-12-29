@@ -11,7 +11,7 @@ import {
 const SERVER_IP = 'abyssalnexoria.blazebr.com:25710'
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FZ2M4ko7PaDCfU26zDFDCy'
 // Discord ainda sem link: quando existir, preencher aqui e o card vira clicável.
-const DISCORD_URL = ''
+const DISCORD_URL = 'https://discord.gg/7ySVTRxCvc'
 const ITEM_ICON_BASE = 'https://raw.githubusercontent.com/PrismarineJS/minecraft-assets/master/data/1.21.8/items/'
 const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || ''
 if (MP_PUBLIC_KEY) initMercadoPago(MP_PUBLIC_KEY, { locale: 'pt-BR' })
@@ -338,7 +338,7 @@ function App() {
             <article className="community-card community-discord">
               <span className="community-icon"><MessagesSquare size={24} /></span>
               <h3>Discord</h3>
-              <p>Nosso servidor no Discord está sendo preparado para reunir a comunidade em canais e chamadas de voz.</p>
+              <p>Canais de avisos, suporte, sugestões e chamadas de voz para reunir a comunidade fora do jogo.</p>
               {DISCORD_URL
                 ? <a className="button button-ghost" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Entrar no Discord <ArrowUpRight size={16} /></a>
                 : <span className="button button-soon" aria-disabled="true">Em breve</span>}

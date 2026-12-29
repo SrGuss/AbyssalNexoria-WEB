@@ -65,6 +65,160 @@ function pageFromHash() {
 }
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+
+function HeroAtmosphere() {
+  const sceneRef = useRef(null)
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const scene = sceneRef.current
+    const canvas = canvasRef.current
+    if (!scene || !canvas) return undefined
+
+    const context = canvas.getContext('2d')
+    if (!context) return undefined
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const colors = ['103,232,249', '196,181,253', '255,255,255', '167,139,250']
+    let width = 0
+    let height = 0
+    let particles = []
+    let frame = 0
+    let lastTime = 0
+    let inView = true
+    let fogAnimations = []
+
+    const makeParticle = (initial = false) => ({
+      x: Math.random() * width,
+      y: initial ? Math.random() * height : height + 12 + Math.random() * 36,
+      radius: .8 + Math.random() * 2.5,
+      speed: 17 + Math.random() * 42,
+      sway: 8 + Math.random() * 24,
+      phase: Math.random() * Math.PI * 2,
+      pulse: .55 + Math.random() * 1.15,
+      alpha: .38 + Math.random() * .58,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    })
+
+    const draw = (time = 0) => {
+      context.clearRect(0, 0, width, height)
+      for (const particle of particles) {
+        const swayX = Math.sin(particle.phase + time * .00045) * particle.sway
+        const alpha = particle.alpha * (.72 + Math.sin(particle.phase + time * .001 * particle.pulse) * .28)
+        const x = particle.x + swayX
+
+        context.beginPath()
+        context.fillStyle = `rgba(${particle.color},${alpha * .16})`
+        context.arc(x, particle.y, particle.radius * 4.2, 0, Math.PI * 2)
+        context.fill()
+
+        context.beginPath()
+        context.fillStyle = `rgba(${particle.color},${alpha})`
+        context.shadowColor = `rgba(${particle.color},.95)`
+        context.shadowBlur = 12
+        context.arc(x, particle.y, particle.radius, 0, Math.PI * 2)
+        context.fill()
+        context.shadowBlur = 0
+      }
+    }
+
+    const resize = () => {
+      const rect = scene.getBoundingClientRect()
+      width = Math.max(1, rect.width)
+      height = Math.max(1, rect.height)
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.75)
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      canvas.style.width = `${width}px`
+      canvas.style.height = `${height}px`
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
+
+      const count = Math.round(Math.min(105, Math.max(58, width * height / 12500)))
+      particles = Array.from({ length: count }, () => makeParticle(true))
+      if (motionQuery.matches) draw(1200)
+    }
+
+    const tick = time => {
+      frame = 0
+      if (!inView || document.hidden || motionQuery.matches) return
+      const elapsed = Math.min(50, lastTime ? time - lastTime : 16.7)
+      lastTime = time
+      for (let index = 0; index < particles.length; index += 1) {
+        const particle = particles[index]
+        particle.y -= particle.speed * elapsed / 1000
+        particle.phase += elapsed * .00035
+        if (particle.y < -18) particles[index] = makeParticle()
+      }
+      draw(time)
+      frame = window.requestAnimationFrame(tick)
+    }
+
+    const syncPlayback = () => {
+      const shouldPlay = inView && !document.hidden && !motionQuery.matches
+      fogAnimations.forEach(animation => shouldPlay ? animation.play() : animation.pause())
+      if (shouldPlay && !frame) {
+        lastTime = 0
+        frame = window.requestAnimationFrame(tick)
+      }
+      if (!shouldPlay && frame) {
+        window.cancelAnimationFrame(frame)
+        frame = 0
+      }
+      if (motionQuery.matches) draw(1200)
+    }
+
+    const startFog = () => {
+      fogAnimations.forEach(animation => animation.cancel())
+      fogAnimations = []
+      if (motionQuery.matches || typeof scene.animate !== 'function') return
+      fogAnimations = [...scene.querySelectorAll('.hero-fog')].map((fog, index) => fog.animate([
+        { transform: `translate3d(${-5 - index * 2}%, ${12 + index * 5}px, 0) scale(1)`, opacity: .30 - index * .07 },
+        { transform: `translate3d(${5 + index * 2}%, ${-20 - index * 6}px, 0) scale(1.09)`, opacity: .52 - index * .09 },
+      ], {
+        duration: 15000 + index * 6500,
+        delay: index * -4200,
+        direction: index % 2 ? 'alternate-reverse' : 'alternate',
+        easing: 'ease-in-out',
+        iterations: Infinity,
+      }))
+    }
+
+    const observer = 'IntersectionObserver' in window
+      ? new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; syncPlayback() }, { threshold: .02 })
+      : null
+    const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(resize) : null
+    const onMotionChange = () => { startFog(); syncPlayback() }
+
+    resize()
+    startFog()
+    observer?.observe(scene)
+    resizeObserver?.observe(scene)
+    if (!resizeObserver) window.addEventListener('resize', resize)
+    document.addEventListener('visibilitychange', syncPlayback)
+    motionQuery.addEventListener?.('change', onMotionChange)
+    syncPlayback()
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      fogAnimations.forEach(animation => animation.cancel())
+      observer?.disconnect()
+      resizeObserver?.disconnect()
+      if (!resizeObserver) window.removeEventListener('resize', resize)
+      document.removeEventListener('visibilitychange', syncPlayback)
+      motionQuery.removeEventListener?.('change', onMotionChange)
+    }
+  }, [])
+
+  return (
+    <div className="hero-scene" ref={sceneRef} aria-hidden="true">
+      <div className="hero-fog fog-a" />
+      <div className="hero-fog fog-b" />
+      <div className="hero-fog fog-c" />
+      <canvas className="hero-particles-canvas" ref={canvasRef} />
+    </div>
+  )
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -240,26 +394,7 @@ function App() {
         </section>
       ) : <>
         <section className="hero" id="inicio">
-          <div className="hero-scene" aria-hidden="true">
-            <div className="hero-fog fog-a" />
-            <div className="hero-fog fog-b" />
-            <div className="hero-fog fog-c" />
-            {Array.from({ length: 42 }, (_, index) => (
-              <span
-                className="hero-particle"
-                key={index}
-                style={{
-                  '--i': index,
-                  '--x': `${3 + ((index * 37) % 94)}%`,
-                  '--y': `${4 + ((index * 23) % 72)}%`,
-                  '--s': `${3 + (index % 5) * 2}px`,
-                  '--d': `${8 + (index % 7) * 1.35}s`,
-                  '--delay': `${index * -.43}s`,
-                  '--drift': `${((index % 7) - 3) * 16}px`,
-                }}
-              />
-            ))}
-          </div>
+          <HeroAtmosphere />
           <div className="hero-grid" aria-hidden="true" />
           <div className="hero-word" aria-hidden="true">ABYSSAL</div>
           <div className="hero-content">

@@ -263,27 +263,13 @@ function App() {
             </div>
             <p className="demo-note">Caso não consiga conectar, chame um administrador.</p>
           </div>
-          <div className="hero-art voxel-hero" role="img" aria-label="Portal abissal de blocos voxel com cubo flutuante">
-            <div className="voxel-floor" aria-hidden="true" />
-            <div className="voxel-portal" aria-hidden="true">
-              <div className="portal-swirl"><i /><i /><i /></div>
-              {Array.from({ length: 35 }, (_, index) => {
-                const x = index % 5
-                const y = Math.floor(index / 5)
-                if (x > 0 && x < 4 && y > 0 && y < 6) return null
-                return <span className="obsidian-block" key={index} style={{ '--x': x, '--y': y, '--tone': (x * 3 + y * 5) % 4 }} />
-              })}
-              <div className="voxel-cube">
-                <i className="cube-face cube-front" /><i className="cube-face cube-back" />
-                <i className="cube-face cube-right" /><i className="cube-face cube-left" />
-                <i className="cube-face cube-top" /><i className="cube-face cube-bottom" />
-              </div>
-            </div>
-            <span className="floating-block block-a" aria-hidden="true" />
-            <span className="floating-block block-b" aria-hidden="true" />
-            <span className="floating-block block-c" aria-hidden="true" />
-            {Array.from({ length: 14 }, (_, index) => (
-              <span className="voxel-particle" key={index} aria-hidden="true" style={{ '--i': index }} />
+          <div className="hero-art portal-hero" role="img" aria-label="Monólito de obsidiana com portal roxo em paisagem crepuscular">
+            <img className="portal-hero-img" src="/hero-portal-abissal.webp" alt="" aria-hidden="true" />
+            <div className="portal-hero-glow" aria-hidden="true" />
+            <div className="portal-hero-fog fog-a" aria-hidden="true" />
+            <div className="portal-hero-fog fog-b" aria-hidden="true" />
+            {Array.from({ length: 18 }, (_, index) => (
+              <span className="portal-particle" key={index} aria-hidden="true" style={{ '--i': index }} />
             ))}
             <div className="art-caption"><span>01 / O DESPERTAR</span><span>✦</span></div>
           </div>

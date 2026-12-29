@@ -1254,3 +1254,46 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
   .store-custom-duration{max-width:none}
   .store-product-form-actions .button{width:100%}
 }
+
+/* Portal abissal voxel — só transform/opacity, sem assets oficiais */
+.voxel-hero{overflow:hidden;filter:none;perspective:900px}
+.voxel-hero::before{width:360px;height:360px;background:radial-gradient(circle,rgba(124,58,237,.28),rgba(34,211,238,.10) 48%,transparent 72%);filter:none}
+.voxel-hero::after{display:none}
+.voxel-floor{position:absolute;left:50%;bottom:44px;width:min(88%,430px);height:150px;transform:translateX(-50%) rotateX(64deg);transform-origin:center;
+  background:
+    linear-gradient(rgba(103,232,249,.20) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(167,139,250,.22) 1px,transparent 1px),
+    radial-gradient(ellipse at center,rgba(124,58,237,.28),transparent 68%);
+  background-size:34px 34px,34px 34px,100% 100%;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 72%);mask-image:radial-gradient(ellipse at center,#000 25%,transparent 72%)}
+.voxel-portal{position:relative;width:210px;height:294px;transform:translateY(-18px);filter:drop-shadow(0 24px 34px rgba(76,29,149,.42))}
+.portal-swirl{position:absolute;left:42px;top:42px;width:126px;height:210px;overflow:hidden;background:linear-gradient(180deg,#2e1065,#4c1d95 45%,#083344)}
+.portal-swirl i{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px;border-radius:50%;opacity:.72;will-change:transform;
+  background:conic-gradient(from 0deg,transparent 0 12%,rgba(103,232,249,.75) 18%,transparent 28%,rgba(167,139,250,.9) 42%,transparent 54%,rgba(34,211,238,.55) 68%,transparent 82%,rgba(124,58,237,.85) 94%,transparent);
+  animation:portal-swirl 9s linear infinite}
+.portal-swirl i:nth-child(2){width:170px;height:170px;margin:-85px;opacity:.58;animation-duration:6s;animation-direction:reverse}
+.portal-swirl i:nth-child(3){width:104px;height:104px;margin:-52px;opacity:.9;animation-duration:4.5s}
+@keyframes portal-swirl{to{transform:rotate(360deg)}}
+.obsidian-block{position:absolute;left:calc(var(--x)*42px);top:calc(var(--y)*42px);width:42px;height:42px;box-sizing:border-box;
+  border:2px solid #090514;background:
+    linear-gradient(135deg,rgba(196,181,253,.20),transparent 42%),
+    repeating-linear-gradient(45deg,rgba(124,58,237,.16) 0 6px,transparent 6px 12px),
+    #17102b;
+  box-shadow:inset 3px 3px 0 rgba(167,139,250,.18),inset -4px -4px 0 rgba(0,0,0,.55)}
+.obsidian-block:nth-child(3n){background-color:#1d1238}.obsidian-block:nth-child(4n){background-color:#120b26}
+.voxel-cube{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;transform-style:preserve-3d;will-change:transform;animation:voxel-cube-spin 7s linear infinite}
+.cube-face{position:absolute;inset:0;box-sizing:border-box;border:2px solid rgba(207,250,254,.72);
+  background:linear-gradient(135deg,rgba(103,232,249,.72),rgba(124,58,237,.82) 58%,rgba(30,10,70,.94));
+  box-shadow:inset 0 0 18px rgba(103,232,249,.42)}
+.cube-front{transform:translateZ(27px)}.cube-back{transform:rotateY(180deg) translateZ(27px)}
+.cube-right{transform:rotateY(90deg) translateZ(27px)}.cube-left{transform:rotateY(-90deg) translateZ(27px)}
+.cube-top{transform:rotateX(90deg) translateZ(27px)}.cube-bottom{transform:rotateX(-90deg) translateZ(27px)}
+@keyframes voxel-cube-spin{from{transform:translateY(4px) rotateX(-18deg) rotateY(0)}50%{transform:translateY(-10px) rotateX(-18deg) rotateY(180deg)}to{transform:translateY(4px) rotateX(-18deg) rotateY(360deg)}}
+.floating-block{position:absolute;width:34px;height:34px;border:2px solid #0a0618;background:linear-gradient(135deg,#3b256e,#150d2e 62%);box-shadow:inset 3px 3px 0 rgba(167,139,250,.24),0 14px 24px rgba(0,0,0,.35);will-change:transform,opacity;animation:floating-block 5s ease-in-out infinite}
+.block-a{left:12%;top:24%}.block-b{right:11%;top:34%;width:26px;height:26px;animation-delay:-1.6s}.block-c{right:18%;bottom:24%;width:20px;height:20px;animation-delay:-3s}
+@keyframes floating-block{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-16px) rotate(-7deg)}}
+.voxel-particle{position:absolute;left:calc(18% + var(--i)*4.7%);bottom:18%;width:6px;height:6px;background:#67e8f9;opacity:0;will-change:transform,opacity;animation:voxel-particle 4.8s linear infinite;animation-delay:calc(var(--i)*-.34s)}
+.voxel-particle:nth-child(3n){background:#a78bfa;width:8px;height:8px}.voxel-particle:nth-child(4n){background:#e9d5ff;width:4px;height:4px}
+@keyframes voxel-particle{0%{transform:translate3d(0,28px,0) rotate(0);opacity:0}18%{opacity:.95}72%{opacity:.65}100%{transform:translate3d(18px,-190px,0) rotate(180deg);opacity:0}}
+@media(max-width:560px){.voxel-portal{transform:translateY(-24px) scale(.88)}.voxel-floor{bottom:34px}.floating-block.block-a{left:5%}.floating-block.block-b{right:4%}}
+@media(prefers-reduced-motion:reduce){.portal-swirl i,.voxel-cube,.floating-block,.voxel-particle{animation:none!important}.voxel-particle{opacity:.55}.voxel-cube{transform:rotateX(-18deg) rotateY(32deg)}}

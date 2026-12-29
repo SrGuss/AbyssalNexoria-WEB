@@ -1343,17 +1343,42 @@ function StoreFinance() {
   </div>
 }
 
+const VIP_DURATION_PRESETS = [7, 15, 30, 60, 90, 180, 365]
+const emptyProductForm = (categoryId = '') => ({
+  name: '', description: '', categoryId: String(categoryId || ''), price: '', productType: 'vip',
+  vipGroup: '', durationPreset: '30', durationDays: '30', productCode: '', deliveryQuantity: '1',
+  permanentItemsPrice: '', active: true,
+})
+const durationPresetFor = days => {
+  if (days == null || days === '') return 'permanent'
+  return VIP_DURATION_PRESETS.includes(Number(days)) ? String(Number(days)) : 'custom'
+}
+const normalizeStorePrice = value => {
+  const raw = String(value || '').trim().replace(/\s/g, '')
+  return raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw
+}
+const parseStorePrice = value => {
+  const normalized = normalizeStorePrice(value)
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(normalized)) return null
+  const cents = Math.round(Number(normalized) * 100)
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
 function StoreEditor() {
   const [catalog, setCatalog] = useState({ categories: [], products: [] })
   const [editorMode, setEditorMode] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
   const [categoryForm, setCategoryForm] = useState({ id: null, name: '' })
-  const [productForm, setProductForm] = useState({ name: '', description: '', categoryId: '', price: '', productType: 'vip', vipGroup: '', durationDays: '', productCode: '', deliveryQuantity: '1', permanentItemsPrice: '', active: true })
+  const [productForm, setProductForm] = useState(() => emptyProductForm())
+  const [luckPerms, setLuckPerms] = useState({ status: 'loading', groups: [], syncedAt: null })
+  const [showProductErrors, setShowProductErrors] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
+  const [luckPermsRevision, setLuckPermsRevision] = useState(0)
+  const productFormRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -1363,6 +1388,96 @@ function StoreEditor() {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [revision])
+
+  useEffect(() => {
+    if (!productForm.categoryId && catalog.categories.length)
+      setProductForm(current => current.categoryId ? current : { ...current, categoryId: String(catalog.categories[0].id) })
+  }, [catalog.categories, productForm.categoryId])
+
+  useEffect(() => {
+    let active = true
+    setLuckPerms(current => ({ ...current, status: 'loading' }))
+    fetch(api('/v1/site/admin/luckperms/groups'), { credentials: 'include' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.error || 'luckperms_unavailable')
+        return data
+      })
+      .then(data => {
+        if (!active) return
+        const groups = [...new Set((Array.isArray(data.groups) ? data.groups : [])
+          .map(group => String(typeof group === 'string' ? group : group?.name || '').trim())
+          .filter(group => group && group.toLowerCase() !== 'default'))]
+          .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        setLuckPerms({
+          status: data.available && groups.length ? 'synced' : 'unavailable',
+          groups: data.available ? groups : [],
+          syncedAt: data.syncedAt || null,
+        })
+      })
+      .catch(() => { if (active) setLuckPerms({ status: 'unavailable', groups: [], syncedAt: null }) })
+    return () => { active = false }
+  }, [luckPermsRevision])
+
+  const isVip = productForm.productType === 'vip'
+  const luckPermsSynced = luckPerms.status === 'synced' && luckPerms.groups.length > 0
+  const vipGroup = productForm.vipGroup.trim().toLowerCase()
+  const vipDurationDays = productForm.durationPreset === 'permanent'
+    ? null
+    : productForm.durationPreset === 'custom'
+      ? (/^\d+$/.test(String(productForm.durationDays).trim()) ? Number(productForm.durationDays) : NaN)
+      : Number(productForm.durationPreset)
+  const priceCents = parseStorePrice(productForm.price)
+  const permanentItemsPriceCents = productForm.permanentItemsPrice.trim() === '' ? 0 : parseStorePrice(productForm.permanentItemsPrice)
+  const productErrors = {}
+  if (productForm.name.trim().length < 2 || productForm.name.trim().length > 80)
+    productErrors.name = 'Informe um nome com 2 a 80 caracteres, como ele aparecerá na loja.'
+  if (!productForm.categoryId || !catalog.categories.some(item => String(item.id) === String(productForm.categoryId)))
+    productErrors.categoryId = catalog.categories.length ? 'Selecione a categoria onde este produto aparecerá.' : 'Crie uma categoria antes de cadastrar o produto.'
+  if (priceCents == null || priceCents < 100 || priceCents > 100000000)
+    productErrors.price = 'Informe um preço válido a partir de R$ 1,00 (ex.: 29,90).'
+  if (isVip) {
+    if (!vipGroup) productErrors.vipGroup = 'Selecione o cargo LuckPerms que o comprador receberá.'
+    else if (!/^[a-z0-9._-]{1,64}$/.test(vipGroup) || vipGroup === 'default')
+      productErrors.vipGroup = 'Use apenas letras, números, ponto, hífen ou underline (sem espaços); “default” não é um VIP.'
+    else if (luckPermsSynced && !luckPerms.groups.some(group => group.toLowerCase() === vipGroup))
+      productErrors.vipGroup = 'Esse cargo não está na lista sincronizada do LuckPerms. Escolha um cargo da lista.'
+    if (productForm.durationPreset !== 'permanent'
+      && (!Number.isSafeInteger(vipDurationDays) || vipDurationDays < 1 || vipDurationDays > 3650))
+      productErrors.durationDays = 'Informe uma duração inteira entre 1 e 3650 dias, ou escolha Permanente.'
+    if (permanentItemsPriceCents == null || permanentItemsPriceCents < 0 || permanentItemsPriceCents > 100000000)
+      productErrors.permanentItemsPrice = 'Informe um adicional válido (ex.: 9,90) ou deixe vazio.'
+  } else {
+    const codePattern = productForm.productType === 'key' ? /^[A-Za-z0-9_-]{2,32}$/ : /^[A-Za-z0-9_]{2,24}$/
+    if (!codePattern.test(productForm.productCode.trim()))
+      productErrors.productCode = productForm.productType === 'key'
+        ? 'Informe o ID da crate com 2 a 32 caracteres (letras, números, hífen ou underline).'
+        : 'Informe o ID do kit com 2 a 24 caracteres (letras, números ou underline).'
+    const quantity = Number(productForm.deliveryQuantity)
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 64)
+      productErrors.deliveryQuantity = 'Informe uma quantidade inteira entre 1 e 64 por unidade comprada.'
+  }
+  const vipCommandGroup = vipGroup && !productErrors.vipGroup ? vipGroup : '<grupo>'
+  const vipCommand = productForm.durationPreset === 'permanent'
+    ? `lp user <comprador> parent add ${vipCommandGroup}`
+    : `lp user <comprador> parent addtemp ${vipCommandGroup} ${Number.isSafeInteger(vipDurationDays) && vipDurationDays >= 1 && vipDurationDays <= 3650 ? vipDurationDays : '<dias>'}d`
+  const vipDurationLabel = productForm.durationPreset === 'permanent'
+    ? 'Permanente — sem expiração'
+    : Number.isSafeInteger(vipDurationDays) && vipDurationDays >= 1
+      ? `${vipDurationDays} ${vipDurationDays === 1 ? 'dia' : 'dias'} a partir da entrega`
+      : 'Defina a duração para ver o tempo do VIP'
+  const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  const fieldError = field => showProductErrors ? productErrors[field] : ''
+
+  function updateProductForm(patch) {
+    setProductForm(current => ({ ...current, ...patch }))
+  }
+
+  function resetProductForm() {
+    setEditingProduct(null)
+    setShowProductErrors(false)
+    setProductForm(emptyProductForm(catalog.categories[0]?.id || ''))
+  }
 
   async function send(path, method, body) {
     const response = await fetch(api(path), {
@@ -1374,7 +1489,9 @@ function StoreEditor() {
       const messages = {
         invalid_category: 'A categoria precisa ter entre 2 e 40 caracteres.', category_exists: 'Já existe uma categoria com esse nome.',
         category_not_empty: 'Mova os produtos desta categoria antes de removê-la.',
-        invalid_product: 'Revise o tipo, identificador e quantidade do produto.',
+        invalid_product: 'Revise nome, categoria, preço, cargo/identificador e duração do produto.',
+        luckperms_group_not_found: 'Esse cargo não existe no catálogo LuckPerms sincronizado. Atualize a lista e escolha outro cargo.',
+        luckperms_unavailable: 'A lista LuckPerms ainda não está sincronizada com a Bridge.',
       }
       throw new Error(messages[data.error] || 'Não foi possível salvar as alterações.')
     }
@@ -1399,32 +1516,49 @@ function StoreEditor() {
 
   async function saveProduct(event) {
     event.preventDefault()
+    const firstError = Object.values(productErrors)[0]
+    if (firstError) {
+      setShowProductErrors(true)
+      setNotice('')
+      setError(`Confira o formulário: ${firstError}`)
+      return
+    }
     setBusy(true); setError(''); setNotice('')
     try {
+      const normalizedPrice = normalizeStorePrice
       const data = {
-        ...productForm, kind: productForm.productType === 'vip' ? 'vip' : 'product',
-        categoryId: Number(productForm.categoryId), price: productForm.price.trim(),
-        durationDays: productForm.durationDays || null, deliveryQuantity: Number(productForm.deliveryQuantity || 1),
-        permanentItemsPrice: productForm.permanentItemsPrice.trim() || '0',
+        name: productForm.name.trim(), description: productForm.description.trim(),
+        categoryId: Number(productForm.categoryId), price: normalizedPrice(productForm.price),
+        productType: productForm.productType, kind: isVip ? 'vip' : 'product',
+        vipGroup: isVip ? vipGroup : '', durationDays: isVip ? vipDurationDays : null,
+        productCode: isVip ? '' : productForm.productCode.trim(),
+        deliveryQuantity: isVip ? 1 : Number(productForm.deliveryQuantity),
+        permanentItemsPrice: isVip ? (normalizedPrice(productForm.permanentItemsPrice) || '0') : '0',
+        active: productForm.active,
       }
       await send(editingProduct ? `/v1/site/admin/store/products/${editingProduct}` : '/v1/site/admin/store/products', editingProduct ? 'PATCH' : 'POST', data)
-      setEditingProduct(null)
-      setProductForm({ name: '', description: '', categoryId: String(catalog.categories[0]?.id || ''), price: '', productType: 'vip', vipGroup: '', durationDays: '', productCode: '', deliveryQuantity: '1', permanentItemsPrice: '', active: true })
-      setNotice(editingProduct ? 'Produto atualizado.' : 'Produto criado.')
+      const wasEditing = Boolean(editingProduct)
+      resetProductForm()
+      setNotice(wasEditing ? (isVip ? 'VIP atualizado.' : 'Produto atualizado.') : (isVip ? 'VIP criado e pronto para a loja.' : 'Produto criado.'))
       setRevision(value => value + 1)
     } catch (requestError) { setError(requestError.message) } finally { setBusy(false) }
   }
 
   function editProduct(product) {
     setEditingProduct(product.id)
+    setShowProductErrors(false)
     setProductForm({
-      name: product.name, description: product.description, categoryId: String(product.categoryId),
-      price: (product.priceCents / 100).toFixed(2), productType: product.productType || (product.kind === 'vip' ? 'vip' : 'other'), vipGroup: product.vipGroup || '',
-      durationDays: product.durationDays || '', productCode: product.productCode || '',
+      name: product.name, description: product.description || '', categoryId: String(product.categoryId),
+      price: (product.priceCents / 100).toFixed(2).replace('.', ','),
+      productType: product.productType || (product.kind === 'vip' ? 'vip' : 'other'),
+      vipGroup: product.vipGroup || '', durationPreset: durationPresetFor(product.durationDays),
+      durationDays: product.durationDays ? String(product.durationDays) : '',
+      productCode: product.productCode || '',
       deliveryQuantity: String(product.deliveryQuantity || 1),
-      permanentItemsPrice: product.permanentItemsPriceCents ? (product.permanentItemsPriceCents / 100).toFixed(2) : '',
+      permanentItemsPrice: product.permanentItemsPriceCents ? (product.permanentItemsPriceCents / 100).toFixed(2).replace('.', ',') : '',
       active: Boolean(product.active),
     })
+    window.requestAnimationFrame(() => productFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   async function disableProduct(product) {
@@ -1443,27 +1577,128 @@ function StoreEditor() {
           <form className="store-category-form" onSubmit={saveCategory}><label>{categoryForm.id ? 'Editar categoria' : 'Nova categoria'}<input required minLength={2} maxLength={40} value={categoryForm.name} onChange={event => setCategoryForm(current => ({ ...current, name: event.target.value }))} placeholder="Ex.: VIPs" /></label><button className="button button-primary" disabled={busy}>{categoryForm.id ? 'Salvar' : 'Criar'} <Save size={15} /></button>{categoryForm.id && <button className="admin-back" type="button" onClick={() => setCategoryForm({ id: null, name: '' })}>Cancelar</button>}</form>
           <div className="store-category-list">{catalog.categories.map(item => <article key={item.id}><strong>{item.name}</strong><div><button className="refresh-button" onClick={() => setCategoryForm({ id: item.id, name: item.name })} aria-label={`Editar ${item.name}`} title="Editar categoria"><Pencil size={14} /></button><button className="admin-dismiss" onClick={() => deleteCategory(item)} aria-label={`Remover ${item.name}`} title="Remover categoria"><Trash2 size={15} /></button></div></article>)}{catalog.categories.length === 0 && <p className="admin-empty">Crie uma categoria para começar.</p>}</div>
         </section>
-        <section className="store-admin-section"><h2>{editingProduct ? 'Editar produto' : 'Novo produto'}</h2>
-          <form className="store-product-form" onSubmit={saveProduct}>
-            <label>Nome<input required minLength={2} maxLength={80} value={productForm.name} onChange={event => setProductForm(current => ({ ...current, name: event.target.value }))} /></label>
-            <label>Categoria<select required disabled={!catalog.categories.length} value={productForm.categoryId} onChange={event => setProductForm(current => ({ ...current, categoryId: event.target.value }))}><option value="">Selecione</option>{catalog.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <label>Preço (R$)<input required type="number" min="1" max="1000000" step="0.01" value={productForm.price} onChange={event => setProductForm(current => ({ ...current, price: event.target.value }))} /></label>
-            <label>Tipo<select value={productForm.productType} onChange={event => setProductForm(current => ({ ...current, productType: event.target.value, productCode: '' }))}><option value="vip">VIP</option><option value="key">KEY</option><option value="kit">KIT</option><option value="item">ITEM (kit de um item)</option></select></label>
-            {productForm.productType === 'vip' ? <>
-              <label>ID do VIP NexoriaVIP<input required maxLength={32} pattern="[A-Za-z0-9_-]{2,32}" value={productForm.vipGroup} onChange={event => setProductForm(current => ({ ...current, vipGroup: event.target.value }))} /></label>
-              <label>Duração em dias<input type="number" min="1" max="3650" placeholder="Vazio = permanente" value={productForm.durationDays} onChange={event => setProductForm(current => ({ ...current, durationDays: event.target.value }))} /></label>
-              <label>Adicional para itens permanentes (R$)<input type="number" min="0" max="1000000" step="0.01" value={productForm.permanentItemsPrice} onChange={event => setProductForm(current => ({ ...current, permanentItemsPrice: event.target.value }))} /></label>
-            </> : <>
-              <label>{productForm.productType === 'key' ? 'ID da crate NexoriaVIP' : 'ID do kit NexoriaVIP'}<input required maxLength={productForm.productType === 'key' ? 32 : 24} pattern={productForm.productType === 'key' ? '[A-Za-z0-9_-]{2,32}' : '[A-Za-z0-9_]{2,24}'} value={productForm.productCode} onChange={event => setProductForm(current => ({ ...current, productCode: event.target.value }))} /></label>
-              <label>{productForm.productType === 'key' ? 'Keys por unidade' : productForm.productType === 'item' ? 'Itens (kits de um item) por unidade' : 'Kits por unidade'}<input required type="number" min="1" max={productForm.productType === 'key' ? 64 : 64} value={productForm.deliveryQuantity} onChange={event => setProductForm(current => ({ ...current, deliveryQuantity: event.target.value }))} /></label>
-            </>}
-            <label className="store-description-label">Descrição<textarea maxLength={1000} rows={3} value={productForm.description} onChange={event => setProductForm(current => ({ ...current, description: event.target.value }))} /></label>
-            <label className="store-active-label"><input type="checkbox" checked={productForm.active} onChange={event => setProductForm(current => ({ ...current, active: event.target.checked }))} /> Produto disponível na loja</label>
-            <div className="store-product-form-actions"><button className="button button-primary" disabled={busy || !catalog.categories.length}>{busy ? 'Salvando…' : editingProduct ? 'Salvar produto' : 'Criar produto'} <Save size={15} /></button>{editingProduct && <button type="button" className="admin-back" onClick={() => { setEditingProduct(null); setProductForm({ name: '', description: '', categoryId: String(catalog.categories[0]?.id || ''), price: '', productType: 'vip', vipGroup: '', durationDays: '', productCode: '', deliveryQuantity: '1', permanentItemsPrice: '', active: true }) }}>Cancelar edição</button>}</div>
+        <section className="store-admin-section" ref={productFormRef}>
+          <h2>{editingProduct ? (isVip ? 'Editar VIP' : 'Editar produto') : isVip ? 'Adicionar VIP' : 'Novo produto'}</h2>
+          <p className="store-form-intro">{isVip
+            ? 'Preencha a oferta, escolha o cargo LuckPerms e a duração. Antes de salvar, confira o comando exato que será executado para o comprador.'
+            : 'Preencha a oferta e o identificador de entrega no servidor.'}</p>
+          <form className="store-product-form" onSubmit={saveProduct} noValidate>
+            <div className="store-form-step">
+              <div className="store-form-step-heading"><span>1</span><div><h3>Tipo de produto</h3><p>VIP entrega um cargo LuckPerms; os demais tipos entregam pelo ID cadastrado no servidor.</p></div></div>
+              <div className="store-form-grid">
+                <label className="store-field">Tipo
+                  <select value={productForm.productType} onChange={event => { updateProductForm({ productType: event.target.value, productCode: '' }); setShowProductErrors(false) }}>
+                    <option value="vip">VIP — cargo LuckPerms</option><option value="key">KEY — chave de crate</option><option value="kit">KIT</option><option value="item">ITEM (kit de um item)</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="store-form-step">
+              <div className="store-form-step-heading"><span>2</span><div><h3>{isVip ? 'Oferta do VIP' : 'Oferta do produto'}</h3><p>É assim que o jogador verá e pagará na loja.</p></div></div>
+              <div className="store-form-grid">
+                <label className="store-field">Nome na loja
+                  <input required minLength={2} maxLength={80} value={productForm.name} aria-invalid={Boolean(fieldError('name'))} aria-describedby={fieldError('name') ? 'store-name-error' : undefined} onChange={event => updateProductForm({ name: event.target.value })} placeholder={isVip ? 'Ex.: VIP Ouro — 30 dias' : 'Ex.: Chave Lendária'} />
+                  <small className="store-field-help">Nome público da oferta. Inclua a duração se ajudar o jogador a comparar.</small>
+                  {fieldError('name') && <small className="store-field-error" id="store-name-error">{fieldError('name')}</small>}
+                </label>
+                <label className="store-field">Categoria
+                  <select required disabled={!catalog.categories.length} value={productForm.categoryId} aria-invalid={Boolean(fieldError('categoryId'))} aria-describedby={fieldError('categoryId') ? 'store-category-error' : undefined} onChange={event => updateProductForm({ categoryId: event.target.value })}>
+                    <option value="">Selecione a categoria</option>{catalog.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                  <small className="store-field-help">Aba/filtro da loja onde esta oferta aparecerá.</small>
+                  {fieldError('categoryId') && <small className="store-field-error" id="store-category-error">{fieldError('categoryId')}</small>}
+                </label>
+                <label className="store-field">Preço (R$)
+                  <input required inputMode="decimal" autoComplete="off" value={productForm.price} aria-invalid={Boolean(fieldError('price'))} aria-describedby={fieldError('price') ? 'store-price-error' : undefined} onChange={event => updateProductForm({ price: event.target.value })} placeholder="Ex.: 29,90" />
+                  <small className="store-field-help">{priceCents != null && priceCents >= 100 ? `O jogador pagará ${money(priceCents)} por unidade.` : 'Valor cobrado por unidade, a partir de R$ 1,00.'}</small>
+                  {fieldError('price') && <small className="store-field-error" id="store-price-error">{fieldError('price')}</small>}
+                </label>
+                <label className="store-field store-description-label">Descrição na loja
+                  <textarea maxLength={1000} rows={3} value={productForm.description} onChange={event => updateProductForm({ description: event.target.value })} placeholder={isVip ? 'Ex.: Cargo Ouro com kits, homes extras e tag exclusiva durante o período do VIP.' : 'Descreva o que o jogador recebe.'} />
+                  <small className="store-field-help">Benefícios e condições da oferta. Opcional, mas recomendado.</small>
+                </label>
+                {isVip && <label className="store-field">Adicional p/ itens permanentes (R$)
+                  <input inputMode="decimal" autoComplete="off" value={productForm.permanentItemsPrice} aria-invalid={Boolean(fieldError('permanentItemsPrice'))} aria-describedby={fieldError('permanentItemsPrice') ? 'store-permanent-items-error' : undefined} onChange={event => updateProductForm({ permanentItemsPrice: event.target.value })} placeholder="Vazio = não oferecer" />
+                  <small className="store-field-help">Opcional: valor extra para o jogador preservar os itens do VIP permanentemente.</small>
+                  {fieldError('permanentItemsPrice') && <small className="store-field-error" id="store-permanent-items-error">{fieldError('permanentItemsPrice')}</small>}
+                </label>}
+              </div>
+            </div>
+
+            {isVip ? <div className="store-form-step">
+              <div className="store-form-step-heading"><span>3</span><div><h3>Entrega no servidor</h3><p>Cargo e tempo que o comprador recebe após o pagamento aprovado.</p></div></div>
+              <div className="store-form-grid">
+                <label className="store-field store-vip-group-field">Cargo LuckPerms
+                  {luckPermsSynced ? <select required value={luckPerms.groups.find(group => group.toLowerCase() === vipGroup) || productForm.vipGroup} aria-invalid={Boolean(fieldError('vipGroup'))} aria-describedby={fieldError('vipGroup') ? 'store-vip-group-error' : undefined} onChange={event => updateProductForm({ vipGroup: event.target.value })}>
+                    <option value="">Selecione o cargo do VIP</option>
+                    {vipGroup && !luckPerms.groups.some(group => group.toLowerCase() === vipGroup) && <option value={productForm.vipGroup}>{productForm.vipGroup} (não está na lista sincronizada)</option>}
+                    {luckPerms.groups.map(group => <option key={group} value={group}>{group}</option>)}
+                  </select> : <input required maxLength={64} pattern="[A-Za-z0-9._-]{1,64}" value={productForm.vipGroup} aria-invalid={Boolean(fieldError('vipGroup'))} aria-describedby={fieldError('vipGroup') ? 'store-vip-group-error' : undefined} onChange={event => updateProductForm({ vipGroup: event.target.value })} placeholder="Ex.: vip_ouro" />}
+                  <small className={`store-field-help luckperms-status ${luckPermsSynced ? 'synced' : 'unavailable'}`}>
+                    {luckPerms.status === 'loading'
+                      ? 'Buscando cargos sincronizados do LuckPerms… você já pode digitar o cargo manualmente.'
+                      : luckPermsSynced
+                        ? `Lista sincronizada do servidor${luckPerms.syncedAt ? ` · ${formatSiteDateTime(luckPerms.syncedAt)}` : ''}. Escolha o cargo exato.`
+                        : 'Lista LuckPerms indisponível ou vazia: digite o nome exato do cargo manualmente.'}
+                  </small>
+                  {fieldError('vipGroup') && <small className="store-field-error" id="store-vip-group-error">{fieldError('vipGroup')}</small>}
+                </label>
+                <div className="store-field store-vip-refresh-field"><span>Atualizar cargos</span>
+                  <button type="button" className="refresh-button" disabled={luckPerms.status === 'loading'} onClick={() => setLuckPermsRevision(value => value + 1)}><RefreshCw size={14} /> {luckPerms.status === 'loading' ? 'Sincronizando…' : 'Buscar do servidor'}</button>
+                  <small className="store-field-help">Use se um cargo novo foi criado no LuckPerms e ainda não aparece.</small>
+                </div>
+                <fieldset className="store-field store-duration-field">
+                  <legend>Duração do VIP</legend>
+                  <div className="vip-duration-presets" role="radiogroup" aria-label="Duração do VIP">
+                    {VIP_DURATION_PRESETS.map(days => <label key={days} className={productForm.durationPreset === String(days) ? 'selected' : ''}>
+                      <input type="radio" name="vip-duration" value={days} checked={productForm.durationPreset === String(days)} onChange={() => updateProductForm({ durationPreset: String(days), durationDays: String(days) })} />{days} dias
+                    </label>)}
+                    <label className={productForm.durationPreset === 'permanent' ? 'selected' : ''}>
+                      <input type="radio" name="vip-duration" value="permanent" checked={productForm.durationPreset === 'permanent'} onChange={() => updateProductForm({ durationPreset: 'permanent', durationDays: '' })} />Permanente
+                    </label>
+                    <label className={productForm.durationPreset === 'custom' ? 'selected' : ''}>
+                      <input type="radio" name="vip-duration" value="custom" checked={productForm.durationPreset === 'custom'} onChange={() => updateProductForm({ durationPreset: 'custom', durationDays: VIP_DURATION_PRESETS.includes(Number(productForm.durationDays)) ? '' : productForm.durationDays })} />Personalizado
+                    </label>
+                  </div>
+                  {productForm.durationPreset === 'custom' && <label className="store-custom-duration">Duração personalizada (dias)
+                    <input required type="number" min="1" max="3650" step="1" value={productForm.durationDays} aria-invalid={Boolean(fieldError('durationDays'))} aria-describedby={fieldError('durationDays') ? 'store-duration-error' : undefined} onChange={event => updateProductForm({ durationDays: event.target.value })} placeholder="Ex.: 45" />
+                  </label>}
+                  <small className="store-field-help">Tempo do cargo a partir da entrega: <strong>{vipDurationLabel}</strong>.</small>
+                  {fieldError('durationDays') && <small className="store-field-error" id="store-duration-error">{fieldError('durationDays')}</small>}
+                </fieldset>
+                <div className="vip-command-preview" aria-live="polite">
+                  <span>Comando de entrega (prévia exata)</span>
+                  <code>{vipCommand}</code>
+                  <small><strong>Tempo:</strong> {vipDurationLabel}. <strong>&lt;comprador&gt;</strong> é substituído pelo nick de quem pagou.</small>
+                </div>
+              </div>
+            </div> : <div className="store-form-step">
+              <div className="store-form-step-heading"><span>3</span><div><h3>Entrega no servidor</h3><p>Identificador e quantidade entregues após o pagamento aprovado.</p></div></div>
+              <div className="store-form-grid">
+                <label className="store-field">{productForm.productType === 'key' ? 'ID da crate NexoriaVIP' : 'ID do kit NexoriaVIP'}
+                  <input required maxLength={productForm.productType === 'key' ? 32 : 24} pattern={productForm.productType === 'key' ? '[A-Za-z0-9_-]{2,32}' : '[A-Za-z0-9_]{2,24}'} value={productForm.productCode} aria-invalid={Boolean(fieldError('productCode'))} aria-describedby={fieldError('productCode') ? 'store-product-code-error' : undefined} onChange={event => updateProductForm({ productCode: event.target.value })} placeholder={productForm.productType === 'key' ? 'Ex.: crate_lendaria' : 'Ex.: kit_ouro'} />
+                  <small className="store-field-help">ID exato cadastrado no servidor; confira antes de salvar.</small>
+                  {fieldError('productCode') && <small className="store-field-error" id="store-product-code-error">{fieldError('productCode')}</small>}
+                </label>
+                <label className="store-field">{productForm.productType === 'key' ? 'Keys por unidade' : productForm.productType === 'item' ? 'Itens (kits de um item) por unidade' : 'Kits por unidade'}
+                  <input required type="number" min="1" max="64" step="1" value={productForm.deliveryQuantity} aria-invalid={Boolean(fieldError('deliveryQuantity'))} aria-describedby={fieldError('deliveryQuantity') ? 'store-delivery-quantity-error' : undefined} onChange={event => updateProductForm({ deliveryQuantity: event.target.value })} />
+                  <small className="store-field-help">Quantidade entregue para cada unidade comprada (1 a 64).</small>
+                  {fieldError('deliveryQuantity') && <small className="store-field-error" id="store-delivery-quantity-error">{fieldError('deliveryQuantity')}</small>}
+                </label>
+              </div>
+            </div>}
+
+            <label className="store-active-label"><input type="checkbox" checked={productForm.active} onChange={event => updateProductForm({ active: event.target.checked })} /> Produto disponível na loja</label>
+            <div className="store-product-form-actions">
+              <button className="button button-primary" disabled={busy || !catalog.categories.length}>{busy ? 'Salvando…' : editingProduct ? (isVip ? 'Salvar VIP' : 'Salvar produto') : isVip ? 'Criar VIP' : 'Criar produto'} <Save size={15} /></button>
+              {editingProduct && <button type="button" className="admin-back" onClick={resetProductForm}>Cancelar edição</button>}
+              {showProductErrors && Object.keys(productErrors).length > 0 && <small className="store-field-error">Corrija os campos destacados para continuar.</small>}
+            </div>
           </form>
         </section>
       </>}
-      <section className="store-admin-section"><h2>Produtos cadastrados</h2><div className="store-admin-products">{catalog.products.map(item => <article className={!item.active ? 'disabled' : ''} key={item.id}><div><strong>{item.name}</strong><small>{item.category} · {String(item.productType || item.kind).toUpperCase()} · {item.productCode || item.vipGroup || ''} · {(item.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}{item.permanentItemsPriceCents > 0 ? ` · + ${ (item.permanentItemsPriceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} permanência` : ''}</small></div><span>{item.active ? 'Ativo' : 'Desativado'}</span>{editorMode && <div><button className="refresh-button" onClick={() => editProduct(item)} aria-label={`Editar ${item.name}`} title="Editar produto"><Pencil size={14} /></button>{item.active && <button className="admin-dismiss" onClick={() => disableProduct(item)} aria-label={`Desativar ${item.name}`} title="Desativar produto"><Trash2 size={15} /></button>}</div>}</article>)}{catalog.products.length === 0 && <p className="admin-empty">Nenhum produto cadastrado.</p>}</div></section>
+      <section className="store-admin-section"><h2>Produtos cadastrados</h2><div className="store-admin-products">{catalog.products.map(item => <article className={!item.active ? 'disabled' : ''} key={item.id}><div><strong>{item.name}</strong><small>{item.category} · {String(item.productType || item.kind).toUpperCase()} · {item.productCode || item.vipGroup || ''}{(item.productType === 'vip' || item.kind === 'vip') ? ` · ${item.durationDays ? `${item.durationDays} dias` : 'permanente'}` : ''} · {(item.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}{item.permanentItemsPriceCents > 0 ? ` · + ${(item.permanentItemsPriceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} permanência` : ''}</small></div><span>{item.active ? 'Ativo' : 'Desativado'}</span>{editorMode && <div><button className="refresh-button" onClick={() => editProduct(item)} aria-label={`Editar ${item.name}`} title="Editar produto"><Pencil size={14} /></button>{item.active && <button className="admin-dismiss" onClick={() => disableProduct(item)} aria-label={`Desativar ${item.name}`} title="Desativar produto"><Trash2 size={15} /></button>}</div>}</article>)}{catalog.products.length === 0 && <p className="admin-empty">Nenhum produto cadastrado.</p>}</div></section>
     </>}
   </div>
 }

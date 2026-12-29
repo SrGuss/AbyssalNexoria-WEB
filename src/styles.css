@@ -1029,47 +1029,59 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 .nav a.active { color: var(--rune); }
 @media (max-width: 720px) { .hero-word { top: 12px; font-size: 64px; } }
 
-/* Verificação em 2 etapas: pontos de luz desenham as caixas do código */
+/* Verificação em 2 etapas: Dots to Code fluido — só transform/opacity */
 .otp-field{border:0;margin:0;padding:0;display:grid;gap:8px}
 .otp-field legend{padding:0;font-size:13px;font-weight:700;color:var(--text,#f4f0ff)}
-.otp-stage{position:relative;padding-top:22px}
-.otp-dots{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;pointer-events:none}
+.otp-stage{position:relative;padding-top:26px;contain:layout paint style}
+.otp-dots{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;pointer-events:none;z-index:3}
 .otp-dots span{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#22d3ee);
-  box-shadow:0 0 10px rgba(103,232,249,.8);
-  animation:otp-dot-drop .45s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i)*45ms);will-change:transform,opacity}
-.otp-dots span.filled{background:#67e8f9;box-shadow:0 0 16px rgba(103,232,249,1),0 0 34px rgba(34,211,238,.7)}
+  box-shadow:0 0 10px rgba(103,232,249,.85);opacity:0;transform:translateY(-18px) scale(.4);will-change:transform,opacity}
+.otp-field.is-entered .otp-dots span{animation:otp-dot-drop .55s cubic-bezier(.2,.9,.25,1.2) both,otp-dot-float 1.6s ease-in-out infinite alternate;
+  animation-delay:calc(var(--i)*70ms),calc(650ms + var(--i)*70ms)}
+.otp-dots span.filled{background:#67e8f9}
+.otp-field.is-entered .otp-dots span.filled{animation:otp-dot-drop .55s cubic-bezier(.2,.9,.25,1.2) both,otp-dot-pulse 1s ease-in-out infinite alternate;
+  animation-delay:calc(var(--i)*70ms),0ms}
 .otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.otp-box{position:relative;border-radius:14px;padding:1px;overflow:hidden;
-  background:linear-gradient(160deg,rgba(167,139,250,.15),rgba(34,211,238,.08));
-  animation:otp-box-draw .4s ease both;animation-delay:calc(60ms + var(--i)*45ms);will-change:transform,opacity}
-.otp-box input{position:relative;z-index:1;width:100%;min-height:58px;border:0;border-radius:13px;text-align:center;
-  font-size:24px;font-weight:800;letter-spacing:0;color:#fff;background:rgba(10,7,24,.92);caret-color:#67e8f9}
+.otp-box{position:relative;border-radius:14px;contain:layout paint style}
+.otp-box::after{content:"";position:absolute;inset:0;border-radius:14px;box-shadow:0 0 22px rgba(34,211,238,.5);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.otp-box:focus-within::after,.otp-field.is-complete .otp-box::after{opacity:1}
+.otp-edge{position:absolute;z-index:2;background:linear-gradient(90deg,#a78bfa,#22d3ee);opacity:.28;pointer-events:none}
+.otp-edge-top{top:0;left:8px;right:8px;height:2px;transform:scaleX(0);transform-origin:left}
+.otp-edge-bottom{bottom:0;left:8px;right:8px;height:2px;transform:scaleX(0);transform-origin:right}
+.otp-edge-left{left:0;top:8px;bottom:8px;width:2px;transform:scaleY(0);transform-origin:bottom}
+.otp-edge-right{right:0;top:8px;bottom:8px;width:2px;transform:scaleY(0);transform-origin:top}
+.otp-field.is-entered .otp-edge{opacity:1;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s ease}
+.otp-field.is-entered .otp-edge-top{transform:scaleX(1);transition-delay:calc(180ms + var(--i)*70ms)}
+.otp-field.is-entered .otp-edge-right{transform:scaleY(1);transition-delay:calc(300ms + var(--i)*70ms)}
+.otp-field.is-entered .otp-edge-bottom{transform:scaleX(1);transition-delay:calc(420ms + var(--i)*70ms)}
+.otp-field.is-entered .otp-edge-left{transform:scaleY(1);transition-delay:calc(540ms + var(--i)*70ms)}
+.otp-box input{position:relative;z-index:1;width:100%;min-height:58px;border:1px solid rgba(167,139,250,.18);border-radius:14px;text-align:center;
+  font-size:24px;font-weight:800;color:#fff;background:rgba(10,7,24,.92);caret-color:#67e8f9}
 .otp-box i{position:absolute;z-index:2;left:50%;bottom:7px;width:7px;height:7px;border-radius:50%;transform:translateX(-50%) scale(0);
   background:#67e8f9;box-shadow:0 0 12px rgba(103,232,249,.95);transition:transform .25s cubic-bezier(.2,.9,.3,1.5)}
 .otp-box.filled i{transform:translateX(-50%) scale(1)}
-.otp-box.filled input{animation:otp-digit-pop .3s ease both;text-shadow:0 0 18px rgba(103,232,249,.75)}
-.otp-box:focus-within{box-shadow:0 0 0 2px #22d3ee,0 0 22px rgba(34,211,238,.45)}
+.otp-box.filled input{animation:otp-digit-pop .28s ease both}
 .otp-box input:focus{outline:none}
 .otp-box input:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
-.otp-check{position:absolute;right:-6px;top:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#06202b;
+.otp-check{position:absolute;right:-6px;top:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#06202b;z-index:4;
   background:linear-gradient(135deg,#67e8f9,#a78bfa);box-shadow:0 0 24px rgba(103,232,249,.8);
   opacity:0;transform:scale(.4) rotate(-40deg);transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.3,1.6);pointer-events:none}
-.otp-field.is-complete .otp-check{opacity:1;transform:scale(1) rotate(0)}
-.otp-field.is-complete .otp-dots span{animation:otp-dot-roll .65s cubic-bezier(.3,.8,.3,1.2) both;animation-delay:calc(var(--i)*55ms)}
-.otp-field.is-complete .otp-box{box-shadow:0 0 18px rgba(34,211,238,.35)}
+.otp-field.is-complete .otp-check{opacity:1;transform:scale(1) rotate(0);transition-delay:.35s}
+.otp-field.is-complete .otp-dots span{animation:otp-dot-converge .7s cubic-bezier(.3,.8,.3,1.2) both;animation-delay:calc(var(--i)*45ms)}
 .otp-field.has-error .otp-boxes{animation:otp-shake .4s ease both}
-.otp-field.has-error .otp-box{background:linear-gradient(160deg,rgba(248,113,113,.65),rgba(167,139,250,.2))}
+.otp-field.has-error .otp-edge{background:#f87171}
 .otp-hint{margin:0;font-size:12px;color:var(--muted,#a79fc0)}
 .otp-status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@keyframes otp-dot-drop{from{opacity:0;transform:translateY(-16px) scale(.4)}60%{opacity:1}to{opacity:1;transform:translateY(10px) scale(1)}}
-@keyframes otp-box-draw{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
-@keyframes otp-light-sweep{from{transform:rotate(0deg);opacity:1}to{transform:rotate(360deg);opacity:0}}
-@keyframes otp-digit-pop{from{transform:scale(.6)}60%{transform:scale(1.18)}to{transform:scale(1)}}
-@keyframes otp-dot-roll{0%{transform:translateY(10px) rotate(0)}55%{transform:translateY(-6px) rotate(200deg)}100%{transform:translateY(4px) rotate(360deg)}}
+@keyframes otp-dot-drop{from{opacity:0;transform:translateY(-18px) scale(.4)}55%{opacity:1}to{opacity:1;transform:translateY(12px) scale(1)}}
+@keyframes otp-dot-float{from{transform:translateY(12px) scale(1)}to{transform:translateY(7px) scale(1.12)}}
+@keyframes otp-dot-pulse{from{transform:translateY(10px) scale(1.15)}to{transform:translateY(6px) scale(1.35)}}
+@keyframes otp-dot-converge{0%{opacity:1;transform:translate(0,8px) scale(1.2)}60%{opacity:1;transform:translate(var(--to-center),-4px) scale(1)}100%{opacity:0;transform:translate(var(--to-center),2px) scale(.3)}}
+@keyframes otp-digit-pop{from{transform:scale(.6)}60%{transform:scale(1.15)}to{transform:scale(1)}}
 @keyframes otp-shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @media (max-width:420px){.otp-boxes{gap:6px}.otp-box input{min-height:52px;font-size:21px}}
 @media (prefers-reduced-motion:reduce){
-  .otp-dots span,.otp-box,.otp-box::before,.otp-field.is-complete .otp-dots span,.otp-field.has-error .otp-boxes{animation:none!important}
-  .otp-dots span{transform:translateY(10px)}
-  .otp-check{transition:none}
+  .otp-dots span,.otp-field.is-entered .otp-dots span,.otp-field.is-complete .otp-dots span,.otp-box.filled input,.otp-field.has-error .otp-boxes{animation:none!important}
+  .otp-dots span{opacity:1;transform:translateY(10px)}
+  .otp-edge{opacity:1;transform:none!important;transition:none!important}
+  .otp-check,.otp-box::after,.otp-box i{transition:none}
 }

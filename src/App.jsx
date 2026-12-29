@@ -758,8 +758,14 @@ function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
   const inputs = useRef([])
   const digits = Array.from({ length: 6 }, (_, index) => value[index] || '')
   const complete = value.length === 6
+  const [entered, setEntered] = useState(false)
 
-  useEffect(() => { inputs.current[0]?.focus() }, [])
+  useEffect(() => {
+    let secondFrame
+    const firstFrame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(() => setEntered(true)) })
+    inputs.current[0]?.focus()
+    return () => { cancelAnimationFrame(firstFrame); if (secondFrame) cancelAnimationFrame(secondFrame) }
+  }, [])
 
   function focusAt(index) {
     const target = inputs.current[Math.max(0, Math.min(5, index))]
@@ -806,11 +812,11 @@ function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
     fillFrom(0, event.clipboardData.getData('text'))
   }
 
-  return <fieldset className={`otp-field${complete ? ' is-complete' : ''}${hasError ? ' has-error' : ''}`}>
+  return <fieldset className={`otp-field${entered ? ' is-entered' : ''}${complete ? ' is-complete' : ''}${hasError ? ' has-error' : ''}`}>
     <legend>Código de verificação</legend>
     <div className="otp-stage" key={shakeKey}>
       <div className="otp-dots" aria-hidden="true">
-        {digits.map((digit, index) => <span key={index} style={{ '--i': index }} className={digit ? 'filled' : ''} />)}
+        {digits.map((digit, index) => <span key={index} style={{ '--i': index, '--to-center': `${(2.5 - index) * 34}px` }} className={digit ? 'filled' : ''} />)}
       </div>
       <div className="otp-boxes" onPaste={handlePaste}>
         {digits.map((digit, index) => <span className={`otp-box${digit ? ' filled' : ''}`} key={index} style={{ '--i': index }}>
@@ -830,6 +836,7 @@ function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
             aria-invalid={hasError || undefined}
             aria-describedby="otp-hint otp-status"
           />
+          <b className="otp-edge otp-edge-top" aria-hidden="true" /><b className="otp-edge otp-edge-right" aria-hidden="true" /><b className="otp-edge otp-edge-bottom" aria-hidden="true" /><b className="otp-edge otp-edge-left" aria-hidden="true" />
           <i aria-hidden="true" />
         </span>)}
       </div>

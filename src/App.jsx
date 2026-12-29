@@ -240,9 +240,18 @@ function App() {
         </section>
       ) : <>
         <section className="hero" id="inicio">
-          <div className="hero-grid" />
+          <div className="hero-scene" aria-hidden="true">
+            <img className="hero-scene-img" src="/hero-portal-abissal.webp" alt="" />
+            <div className="hero-scene-shade" />
+            <div className="portal-hero-glow" />
+            <div className="portal-hero-fog fog-a" />
+            <div className="portal-hero-fog fog-b" />
+            {Array.from({ length: 18 }, (_, index) => (
+              <span className="portal-particle" key={index} style={{ '--i': index }} />
+            ))}
+          </div>
+          <div className="hero-grid" aria-hidden="true" />
           <div className="hero-word" aria-hidden="true">ABYSSAL</div>
-          <div className="hero-diagonal" aria-hidden="true" />
           <div className="hero-content">
             <div className="eyebrow"><span className="eyebrow-dot" /> UM NOVO MUNDO AGUARDA</div>
             <h1>O abismo<br />esconde <span>lendas.</span></h1>
@@ -262,16 +271,6 @@ function App() {
               </button>
             </div>
             <p className="demo-note">Caso não consiga conectar, chame um administrador.</p>
-          </div>
-          <div className="hero-art portal-hero" role="img" aria-label="Monólito de obsidiana com portal roxo em paisagem crepuscular">
-            <img className="portal-hero-img" src="/hero-portal-abissal.webp" alt="" aria-hidden="true" />
-            <div className="portal-hero-glow" aria-hidden="true" />
-            <div className="portal-hero-fog fog-a" aria-hidden="true" />
-            <div className="portal-hero-fog fog-b" aria-hidden="true" />
-            {Array.from({ length: 18 }, (_, index) => (
-              <span className="portal-particle" key={index} aria-hidden="true" style={{ '--i': index }} />
-            ))}
-            <div className="art-caption"><span>01 / O DESPERTAR</span><span>✦</span></div>
           </div>
           <div className="hero-bottom"><span>DESCUBRA O DESCONHECIDO</span><span className="scroll-line" /><span>ROLE PARA EXPLORAR</span></div>
         </section>

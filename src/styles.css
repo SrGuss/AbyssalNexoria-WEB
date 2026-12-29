@@ -1281,3 +1281,64 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 .portal-hero .art-caption{z-index:3;left:18px;right:18px;color:#ddd2ff;text-shadow:0 2px 14px #000}
 @media(max-width:560px){.portal-hero{min-height:430px}.portal-hero-img{object-position:64% 40%}.portal-hero-glow{left:54%;width:40%}}
 @media(prefers-reduced-motion:reduce){.portal-hero,.portal-hero-img,.portal-hero-glow,.portal-hero-fog,.portal-particle{animation:none!important}.portal-particle{opacity:.55}}
+
+/* Hero full-bleed integrado — a cena é o fundo do site, sem card/moldura */
+.hero{
+  width:100%;max-width:none;margin:0;isolation:isolate;overflow:hidden;
+  min-height:min(940px,calc(100svh - 76px));
+  grid-template-columns:minmax(0,680px) 1fr;align-items:center;
+  padding:clamp(64px,8vh,104px) clamp(20px,5vw,72px) 96px;
+  background:#07051a;
+}
+.hero-scene{position:absolute;inset:0;z-index:-3;overflow:hidden;pointer-events:none;background:#120a24}
+.hero-scene-img{
+  position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;object-position:64% 38%;
+  will-change:transform;animation:portal-kenburns 26s ease-in-out infinite alternate;
+}
+.hero-scene-shade{position:absolute;inset:0;
+  background:
+    linear-gradient(90deg,rgba(5,4,16,.94) 0%,rgba(5,4,16,.78) 30%,rgba(5,4,16,.34) 55%,rgba(5,4,16,.08) 78%,rgba(5,4,16,.34) 100%),
+    linear-gradient(180deg,#07051a 0%,rgba(7,5,26,.52) 12%,transparent 34%,transparent 58%,rgba(7,5,26,.72) 84%,#07051a 100%),
+    radial-gradient(ellipse at 70% 42%,transparent 34%,rgba(5,4,16,.30) 100%);
+}
+.hero-grid{z-index:-2;opacity:.16;mask-image:linear-gradient(90deg,black,transparent 58%)}
+.hero-word{z-index:-1;top:22px;opacity:.55}
+.hero-content{position:relative;z-index:2;max-width:640px;text-shadow:0 3px 28px rgba(0,0,0,.72)}
+.hero-description{color:#d6cdea}
+.hero .button-ghost{background:rgba(7,5,22,.58);backdrop-filter:blur(12px)}
+.hero .server-chip{background:rgba(7,5,22,.72);backdrop-filter:blur(14px)}
+.hero .demo-note{color:#c9bfe2}
+.hero-bottom{left:clamp(20px,5vw,72px);right:clamp(20px,5vw,72px);z-index:2;color:#b7abd4;text-shadow:0 2px 12px #000}
+.hero-scene .portal-hero-glow{left:58%;top:12%;width:27%;height:58%}
+.hero-scene .portal-hero-fog{bottom:10%}
+.hero-scene .portal-hero-fog.fog-b{bottom:27%}
+.hero-scene .portal-particle{left:calc(56% + var(--i)*1.25%);bottom:24%}
+.hero + .intro{position:relative;z-index:1;margin-top:-34px;padding-top:86px;
+  background:linear-gradient(180deg,transparent,#07051a 54px)}
+@media(max-width:820px){
+  .hero{
+    grid-template-columns:1fr;align-items:end;gap:0;
+    min-height:max(780px,calc(100svh - 68px));
+    padding:64px 20px 118px;
+  }
+  .hero-scene-img{object-position:66% 34%}
+  .hero-scene-shade{background:
+    linear-gradient(180deg,#07051a 0%,rgba(7,5,26,.30) 16%,transparent 42%,rgba(7,5,26,.58) 68%,rgba(7,5,26,.94) 88%,#07051a 100%),
+    linear-gradient(90deg,rgba(5,4,16,.72),rgba(5,4,16,.12) 62%,rgba(5,4,16,.34))}
+  .hero-word{top:14px;font-size:58px;opacity:.42}
+  .hero-content{max-width:560px}
+  .hero h1{font-size:clamp(50px,14.5vw,68px)}
+  .hero-description{max-width:34rem}
+  .hero-bottom{display:none}
+  .hero-scene .portal-hero-glow{left:50%;top:10%;width:44%;height:48%}
+  .hero-scene .portal-particle{left:calc(50% + var(--i)*1.7%);bottom:38%}
+  .hero + .intro{margin-top:-28px;padding-top:72px}
+}
+@media(max-width:560px){
+  .hero{min-height:max(820px,calc(100svh - 68px));padding-top:54px}
+  .hero-scene-img{object-position:68% 32%}
+  .hero-actions{margin:24px 0 26px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-scene-img,.hero-scene .portal-hero-glow,.hero-scene .portal-hero-fog,.hero-scene .portal-particle{animation:none!important}
+}

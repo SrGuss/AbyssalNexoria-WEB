@@ -90,32 +90,33 @@ function HeroAtmosphere() {
 
     const makeParticle = (initial = false) => ({
       x: Math.random() * width,
-      y: initial ? Math.random() * height : height + 12 + Math.random() * 36,
-      radius: .8 + Math.random() * 2.5,
-      speed: 17 + Math.random() * 42,
-      sway: 8 + Math.random() * 24,
+      y: initial ? Math.random() * height : height + 6 + Math.random() * 24,
+      // Poeira de névoa: 1–3px de diâmetro, quase sempre no menor tamanho.
+      radius: .5 + Math.pow(Math.random(), 2.2),
+      speed: 4 + Math.random() * 9,
+      sway: 3 + Math.random() * 8,
       phase: Math.random() * Math.PI * 2,
-      pulse: .55 + Math.random() * 1.15,
-      alpha: .38 + Math.random() * .58,
+      pulse: .18 + Math.random() * .32,
+      alpha: .08 + Math.random() * .20,
       color: colors[Math.floor(Math.random() * colors.length)],
     })
 
     const draw = (time = 0) => {
       context.clearRect(0, 0, width, height)
       for (const particle of particles) {
-        const swayX = Math.sin(particle.phase + time * .00045) * particle.sway
-        const alpha = particle.alpha * (.72 + Math.sin(particle.phase + time * .001 * particle.pulse) * .28)
+        const swayX = Math.sin(particle.phase + time * .00016) * particle.sway
+        const alpha = particle.alpha * (.82 + Math.sin(particle.phase + time * .001 * particle.pulse) * .18)
         const x = particle.x + swayX
 
         context.beginPath()
-        context.fillStyle = `rgba(${particle.color},${alpha * .16})`
-        context.arc(x, particle.y, particle.radius * 4.2, 0, Math.PI * 2)
+        context.fillStyle = `rgba(${particle.color},${alpha * .05})`
+        context.arc(x, particle.y, particle.radius * 2.4, 0, Math.PI * 2)
         context.fill()
 
         context.beginPath()
         context.fillStyle = `rgba(${particle.color},${alpha})`
-        context.shadowColor = `rgba(${particle.color},.95)`
-        context.shadowBlur = 12
+        context.shadowColor = `rgba(${particle.color},.28)`
+        context.shadowBlur = 3
         context.arc(x, particle.y, particle.radius, 0, Math.PI * 2)
         context.fill()
         context.shadowBlur = 0
@@ -133,7 +134,7 @@ function HeroAtmosphere() {
       canvas.style.height = `${height}px`
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
 
-      const count = Math.round(Math.min(105, Math.max(58, width * height / 12500)))
+      const count = Math.round(Math.min(42, Math.max(22, width * height / 42000)))
       particles = Array.from({ length: count }, () => makeParticle(true))
       if (motionQuery.matches) draw(1200)
     }
@@ -146,8 +147,8 @@ function HeroAtmosphere() {
       for (let index = 0; index < particles.length; index += 1) {
         const particle = particles[index]
         particle.y -= particle.speed * elapsed / 1000
-        particle.phase += elapsed * .00035
-        if (particle.y < -18) particles[index] = makeParticle()
+        particle.phase += elapsed * .00012
+        if (particle.y < -8) particles[index] = makeParticle()
       }
       draw(time)
       frame = window.requestAnimationFrame(tick)
@@ -172,10 +173,10 @@ function HeroAtmosphere() {
       fogAnimations = []
       if (motionQuery.matches || typeof scene.animate !== 'function') return
       fogAnimations = [...scene.querySelectorAll('.hero-fog')].map((fog, index) => fog.animate([
-        { transform: `translate3d(${-5 - index * 2}%, ${12 + index * 5}px, 0) scale(1)`, opacity: .30 - index * .07 },
-        { transform: `translate3d(${5 + index * 2}%, ${-20 - index * 6}px, 0) scale(1.09)`, opacity: .52 - index * .09 },
+        { transform: `translate3d(${-4 - index * 1.5}%, ${10 + index * 4}px, 0) scale(1)`, opacity: .42 - index * .08 },
+        { transform: `translate3d(${4 + index * 1.5}%, ${-16 - index * 5}px, 0) scale(1.07)`, opacity: .68 - index * .11 },
       ], {
-        duration: 15000 + index * 6500,
+        duration: 26000 + index * 9000,
         delay: index * -4200,
         direction: index % 2 ? 'alternate-reverse' : 'alternate',
         easing: 'ease-in-out',

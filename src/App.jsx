@@ -754,11 +754,16 @@ function InventorySlot({ item }) {
   </div>
 }
 
-function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
+function OtpCodeInput({ value, onChange, hasError, shakeKey, onComplete }) {
   const inputs = useRef([])
   const digits = Array.from({ length: 6 }, (_, index) => value[index] || '')
   const complete = value.length === 6
   const [entered, setEntered] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const merged = complete && !hasError && !editing
+
+  useEffect(() => { if (!complete) setEditing(false) }, [complete])
+  useEffect(() => { if (merged) onComplete?.() }, [merged])
 
   useEffect(() => {
     let secondFrame
@@ -812,11 +817,11 @@ function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
     fillFrom(0, event.clipboardData.getData('text'))
   }
 
-  return <fieldset className={`otp-field${entered ? ' is-entered' : ''}${complete ? ' is-complete' : ''}${hasError ? ' has-error' : ''}`}>
+  return <fieldset className={`otp-field${entered ? ' is-entered' : ''}${complete ? ' is-complete' : ''}${merged ? ' is-merged' : ''}${hasError ? ' has-error' : ''}`}>
     <legend>Código de verificação</legend>
     <div className="otp-stage" key={shakeKey}>
       <div className="otp-dots" aria-hidden="true">
-        {digits.map((digit, index) => <span key={index} style={{ '--i': index, '--to-center': `${(2.5 - index) * 34}px` }} className={digit ? 'filled' : ''} />)}
+        {digits.map((digit, index) => <span key={index} style={{ '--i': index }} className={digit ? 'filled' : ''} />)}
       </div>
       <div className="otp-boxes" onPaste={handlePaste}>
         {digits.map((digit, index) => <span className={`otp-box${digit ? ' filled' : ''}`} key={index} style={{ '--i': index }}>
@@ -842,7 +847,8 @@ function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
       </div>
       <span className="otp-check" aria-hidden="true"><Check size={20} /></span>
     </div>
-    <p className="otp-hint" id="otp-hint">Digite os 6 dígitos enviados ao seu e-mail. Pode colar o código inteiro.</p>
+    <p className="otp-hint" id="otp-hint">{merged ? 'Código preenchido. Informe a senha administrativa para entrar.' : 'Digite os 6 dígitos enviados ao seu e-mail. Pode colar o código inteiro.'}</p>
+    {merged && <button type="button" className="otp-edit" onClick={() => { setEditing(true); requestAnimationFrame(() => focusAt(5)) }}>Editar código</button>}
     <p className="otp-status" id="otp-status" role="status">{complete ? 'Código completo. Agora informe a senha administrativa.' : `${value.length} de 6 dígitos preenchidos.`}</p>
   </fieldset>
 }
@@ -874,6 +880,8 @@ function AdminPanel() {
   const [staffForm, setStaffForm] = useState({ nick: '', role: 'moderator' })
   const [temporaryPassword, setTemporaryPassword] = useState('')
   const [otpShake, setOtpShake] = useState(0)
+  const adminPasswordRef = useRef(null)
+  const focusAdminPassword = () => { window.setTimeout(() => adminPasswordRef.current?.focus(), 780) }
 
   useEffect(() => {
     let active = true
@@ -1183,8 +1191,8 @@ function AdminPanel() {
         <label>Senha do servidor<input name="serverPassword" type="password" value={form.serverPassword} onChange={update} required autoComplete="current-password" /></label>
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : 'Gerar código de acesso'} <ChevronRight size={17} /></button>
       </form> : <form onSubmit={authenticate}>
-        <OtpCodeInput value={form.token} onChange={token => { setForm(current => ({ ...current, token })); if (error) setError('') }} hasError={Boolean(error)} shakeKey={otpShake} />
-        <label>Senha administrativa<input name="adminPassword" type="password" value={form.adminPassword} onChange={update} required minLength={setupRequired ? 12 : 1} autoComplete={setupRequired ? 'new-password' : 'current-password'} /></label>
+        <OtpCodeInput value={form.token} onChange={token => { setForm(current => ({ ...current, token })); if (error) setError('') }} hasError={Boolean(error && /código/i.test(error))} shakeKey={otpShake} onComplete={focusAdminPassword} />
+        <label>Senha administrativa<input ref={adminPasswordRef} name="adminPassword" type="password" value={form.adminPassword} onChange={update} required minLength={setupRequired ? 12 : 1} autoComplete={setupRequired ? 'new-password' : 'current-password'} /></label>
         {setupRequired && <label>Confirme a senha administrativa<input name="confirmation" type="password" value={form.confirmation} onChange={update} required minLength={12} autoComplete="new-password" /></label>}
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : setupRequired ? 'Criar acesso administrativo' : 'Entrar'} <ChevronRight size={17} /></button>
         <button className="admin-back" type="button" onClick={() => { setStep('credentials'); setError(''); setNotice('') }}>Voltar</button>

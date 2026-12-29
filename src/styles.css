@@ -1032,12 +1032,18 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 /* Verificação em 2 etapas: Dots to Code fluido — só transform/opacity */
 .otp-field{border:0;margin:0;padding:0;display:grid;gap:8px}
 .otp-field legend{padding:0;font-size:13px;font-weight:700;color:var(--text,#f4f0ff)}
-.otp-stage{position:relative;padding-top:26px;contain:layout paint style;container-type:inline-size}
+.otp-stage{position:relative;padding:26px 0 20px;min-height:104px;contain:layout style;container-type:inline-size}
 .otp-dots{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;pointer-events:none;z-index:3}
 .otp-dots span{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#22d3ee);
   box-shadow:0 0 10px rgba(103,232,249,.85);opacity:0;transform:translateY(-18px) scale(.4);will-change:transform,opacity}
 .otp-field.is-entered .otp-dots span{animation:otp-dot-drop .55s cubic-bezier(.2,.9,.25,1.2) both,otp-dot-float 1.6s ease-in-out infinite alternate;
   animation-delay:calc(var(--i)*70ms),calc(650ms + var(--i)*70ms)}
+.otp-dots span:nth-child(1){--cx:-13px;--cy:48px}
+.otp-dots span:nth-child(2){--cx:-9px;--cy:54px}
+.otp-dots span:nth-child(3){--cx:-4px;--cy:59px}
+.otp-dots span:nth-child(4){--cx:1px;--cy:54px}
+.otp-dots span:nth-child(5){--cx:6px;--cy:47px}
+.otp-dots span:nth-child(6){--cx:12px;--cy:41px}
 .otp-dots span.filled{background:#67e8f9}
 .otp-field.is-entered .otp-dots span.filled{animation:otp-dot-drop .55s cubic-bezier(.2,.9,.25,1.2) both,otp-dot-pulse 1s ease-in-out infinite alternate;
   animation-delay:calc(var(--i)*70ms),0ms}
@@ -1069,7 +1075,8 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 .otp-field.is-merged .otp-box{transform:translateX(calc((2.5 - var(--i)) * (100cqw / 6))) scale(.52);opacity:.16}
 .otp-field.is-merged .otp-box input{color:transparent;caret-color:transparent}
 .otp-field.is-merged .otp-check{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0);transition-delay:.5s}
-.otp-field.is-merged .otp-dots span{animation:otp-dot-converge .75s cubic-bezier(.3,.8,.3,1.15) both;animation-delay:calc(var(--i)*45ms)}
+.otp-field.is-merged .otp-dots{z-index:6}
+.otp-field.is-entered.is-merged .otp-dots span{animation:otp-dot-converge .8s cubic-bezier(.3,.8,.3,1.15) both;animation-delay:calc(var(--i)*45ms);background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9);z-index:6}
 .otp-edit{justify-self:start;border:0;background:transparent;color:#67e8f9;font-size:13px;font-weight:800;padding:6px 2px;cursor:pointer}
 .otp-edit:focus-visible{outline:2px solid #67e8f9;outline-offset:2px;border-radius:6px}
 .otp-field.has-error .otp-boxes{animation:otp-shake .4s ease both}
@@ -1079,7 +1086,7 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 @keyframes otp-dot-drop{from{opacity:0;transform:translateY(-18px) scale(.4)}55%{opacity:1}to{opacity:1;transform:translateY(12px) scale(1)}}
 @keyframes otp-dot-float{from{transform:translateY(12px) scale(1)}to{transform:translateY(7px) scale(1.12)}}
 @keyframes otp-dot-pulse{from{transform:translateY(10px) scale(1.15)}to{transform:translateY(6px) scale(1.35)}}
-@keyframes otp-dot-converge{0%{opacity:1;transform:translate(0,8px) scale(1.25)}55%{opacity:1;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6)),34px) scale(1.1) rotate(180deg)}100%{opacity:0;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6)),55px) scale(.25) rotate(360deg)}}
+@keyframes otp-dot-converge{0%{opacity:1;transform:translate(0,8px) scale(1.25)}55%{opacity:1;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6) + var(--cx)),38px) scale(1.05) rotate(180deg)}100%{opacity:1;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6) + var(--cx)),var(--cy)) scale(.72) rotate(360deg)}}
 @keyframes otp-digit-pop{from{transform:scale(.6)}60%{transform:scale(1.15)}to{transform:scale(1)}}
 @keyframes otp-shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @media (max-width:420px){.otp-boxes{gap:6px}.otp-box input{min-height:52px;font-size:21px}}
@@ -1089,5 +1096,5 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
   .otp-edge{opacity:1;transform:none!important;transition:none!important}
   .otp-check,.otp-box,.otp-box::after,.otp-box i{transition:none}
   .otp-field.is-merged .otp-box{transform:none;opacity:.25}
-  .otp-field.is-merged .otp-dots span{opacity:0}
+  .otp-field.is-merged .otp-dots span{opacity:1;background:#fff;transform:translate(calc((2.5 - var(--i)) * (100cqw / 6) + var(--cx)),var(--cy)) scale(.72)}
 }

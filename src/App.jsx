@@ -754,6 +754,92 @@ function InventorySlot({ item }) {
   </div>
 }
 
+function OtpCodeInput({ value, onChange, hasError, shakeKey }) {
+  const inputs = useRef([])
+  const digits = Array.from({ length: 6 }, (_, index) => value[index] || '')
+  const complete = value.length === 6
+
+  useEffect(() => { inputs.current[0]?.focus() }, [])
+
+  function focusAt(index) {
+    const target = inputs.current[Math.max(0, Math.min(5, index))]
+    target?.focus()
+    target?.select()
+  }
+
+  function fillFrom(start, raw) {
+    const incoming = String(raw || '').replace(/\D/g, '').slice(0, 6 - start)
+    if (!incoming) return
+    const next = digits.slice()
+    incoming.split('').forEach((digit, offset) => { next[start + offset] = digit })
+    onChange(next.join('').slice(0, 6))
+    focusAt(Math.min(5, start + incoming.length))
+  }
+
+  function handleChange(index, event) {
+    const raw = event.target.value.replace(/\D/g, '')
+    if (!raw) {
+      const next = digits.slice(); next[index] = ''
+      onChange(next.join(''))
+      return
+    }
+    fillFrom(index, raw)
+  }
+
+  function handleKeyDown(index, event) {
+    if (event.key === 'Backspace' && !digits[index] && index > 0) {
+      event.preventDefault()
+      const next = digits.slice(); next[index - 1] = ''
+      onChange(next.join(''))
+      focusAt(index - 1)
+    } else if (event.key === 'Delete') {
+      const next = digits.slice(); next[index] = ''
+      onChange(next.join(''))
+    } else if (event.key === 'ArrowLeft') { event.preventDefault(); focusAt(index - 1) }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); focusAt(index + 1) }
+    else if (event.key === 'Home') { event.preventDefault(); focusAt(0) }
+    else if (event.key === 'End') { event.preventDefault(); focusAt(5) }
+  }
+
+  function handlePaste(event) {
+    event.preventDefault()
+    fillFrom(0, event.clipboardData.getData('text'))
+  }
+
+  return <fieldset className={`otp-field${complete ? ' is-complete' : ''}${hasError ? ' has-error' : ''}`}>
+    <legend>Código de verificação</legend>
+    <div className="otp-stage" key={shakeKey}>
+      <div className="otp-dots" aria-hidden="true">
+        {digits.map((digit, index) => <span key={index} style={{ '--i': index }} className={digit ? 'filled' : ''} />)}
+      </div>
+      <div className="otp-boxes" onPaste={handlePaste}>
+        {digits.map((digit, index) => <span className={`otp-box${digit ? ' filled' : ''}`} key={index} style={{ '--i': index }}>
+          <input
+            ref={node => { inputs.current[index] = node }}
+            name={index === 0 ? 'token' : undefined}
+            value={digit}
+            onChange={event => handleChange(index, event)}
+            onKeyDown={event => handleKeyDown(index, event)}
+            onFocus={event => event.target.select()}
+            required
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={index === 0 ? 6 : 1}
+            autoComplete={index === 0 ? 'one-time-code' : 'off'}
+            aria-label={`Dígito ${index + 1} de 6 do código de verificação`}
+            aria-invalid={hasError || undefined}
+            aria-describedby="otp-hint otp-status"
+          />
+          <i aria-hidden="true" />
+        </span>)}
+      </div>
+      <span className="otp-check" aria-hidden="true"><Check size={20} /></span>
+    </div>
+    <p className="otp-hint" id="otp-hint">Digite os 6 dígitos enviados ao seu e-mail. Pode colar o código inteiro.</p>
+    <p className="otp-status" id="otp-status" role="status">{complete ? 'Código completo. Agora informe a senha administrativa.' : `${value.length} de 6 dígitos preenchidos.`}</p>
+  </fieldset>
+}
+
 function AdminPanel() {
   const [checking, setChecking] = useState(true)
   const [configured, setConfigured] = useState(false)
@@ -780,6 +866,7 @@ function AdminPanel() {
   const [editingRoleId, setEditingRoleId] = useState(null)
   const [staffForm, setStaffForm] = useState({ nick: '', role: 'moderator' })
   const [temporaryPassword, setTemporaryPassword] = useState('')
+  const [otpShake, setOtpShake] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -874,6 +961,7 @@ function AdminPanel() {
       setAdmin({ nick: data.nick, role: data.role })
       setForm({ nick: '', serverPassword: '', token: '', adminPassword: '', confirmation: '' })
     } catch (authError) {
+      setOtpShake(current => current + 1)
       setError(authError.message || 'Não foi possível autenticar.')
     } finally { setBusy(false) }
   }
@@ -1088,7 +1176,7 @@ function AdminPanel() {
         <label>Senha do servidor<input name="serverPassword" type="password" value={form.serverPassword} onChange={update} required autoComplete="current-password" /></label>
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : 'Gerar código de acesso'} <ChevronRight size={17} /></button>
       </form> : <form onSubmit={authenticate}>
-        <label>Código de verificação<input name="token" value={form.token} onChange={update} required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" /></label>
+        <OtpCodeInput value={form.token} onChange={token => setForm(current => ({ ...current, token }))} hasError={Boolean(error)} shakeKey={otpShake} />
         <label>Senha administrativa<input name="adminPassword" type="password" value={form.adminPassword} onChange={update} required minLength={setupRequired ? 12 : 1} autoComplete={setupRequired ? 'new-password' : 'current-password'} /></label>
         {setupRequired && <label>Confirme a senha administrativa<input name="confirmation" type="password" value={form.confirmation} onChange={update} required minLength={12} autoComplete="new-password" /></label>}
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Validando…' : setupRequired ? 'Criar acesso administrativo' : 'Entrar'} <ChevronRight size={17} /></button>

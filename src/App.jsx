@@ -190,12 +190,21 @@ function HeroAtmosphere() {
     const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(resize) : null
     const onMotionChange = () => { startFog(); syncPlayback() }
 
+    const onScroll = () => {
+      if (motionQuery.matches) return
+      const rect = scene.getBoundingClientRect()
+      const progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)))
+      scene.style.setProperty('--dragon-parallax', `${progress * 34}px`)
+    }
+
     resize()
     startFog()
+    onScroll()
     observer?.observe(scene)
     resizeObserver?.observe(scene)
     if (!resizeObserver) window.addEventListener('resize', resize)
     document.addEventListener('visibilitychange', syncPlayback)
+    window.addEventListener('scroll', onScroll, { passive: true })
     motionQuery.addEventListener?.('change', onMotionChange)
     syncPlayback()
 
@@ -206,12 +215,14 @@ function HeroAtmosphere() {
       resizeObserver?.disconnect()
       if (!resizeObserver) window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', syncPlayback)
+      window.removeEventListener('scroll', onScroll)
       motionQuery.removeEventListener?.('change', onMotionChange)
     }
   }, [])
 
   return (
     <div className="hero-scene" ref={sceneRef} aria-hidden="true">
+      <div className="hero-dragon"><img src="/hero-dragon.webp" alt="" /></div>
       <div className="hero-fog fog-a" />
       <div className="hero-fog fog-b" />
       <div className="hero-fog fog-c" />

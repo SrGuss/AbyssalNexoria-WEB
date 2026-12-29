@@ -1278,9 +1278,20 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 .hero-fog.fog-b{bottom:22%;height:34%;opacity:.50}
 .hero-fog.fog-c{top:-16%;height:38%;opacity:.36}
 .hero-particles-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.hero-dragon{position:absolute;z-index:0;right:-7%;top:50%;width:min(74vw,1080px);aspect-ratio:1536/960;
+  transform:translate3d(0,calc(-52% + var(--dragon-parallax,0px)),0);pointer-events:none;opacity:.92;
+  mix-blend-mode:screen;
+  -webkit-mask-image:radial-gradient(ellipse 72% 78% at 62% 48%,black 42%,transparent 78%),linear-gradient(90deg,transparent 0%,black 24%,black 88%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:radial-gradient(ellipse 72% 78% at 62% 48%,black 42%,transparent 78%),linear-gradient(90deg,transparent 0%,black 24%,black 88%,transparent 100%);
+  mask-composite:intersect}
+.hero-dragon img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+  filter:brightness(.82) saturate(1.08) contrast(1.04);
+  animation:hero-dragon-float 9s ease-in-out infinite alternate;will-change:transform}
+@keyframes hero-dragon-float{from{transform:translate3d(0,-8px,0) scale(1.015)}to{transform:translate3d(-10px,12px,0) scale(1.035)}}
 .hero-grid{z-index:1;opacity:.08;mask-image:linear-gradient(90deg,black,transparent 62%)}
 .hero-word{z-index:1;top:22px;opacity:.34}
-.hero-content{position:relative;z-index:2;max-width:640px}
+.hero-content{position:relative;z-index:2;max-width:640px;text-shadow:0 3px 28px rgba(0,0,0,.72)}
 .hero-description{color:#e7def7}
 .hero .button-ghost{background:rgba(10,7,30,.72);backdrop-filter:blur(12px)}
 .hero .server-chip{background:rgba(10,7,30,.82);backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,0,0,.34)}
@@ -1292,6 +1303,8 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
   .hero{grid-template-columns:1fr;align-items:center;gap:0;
     min-height:max(760px,calc(100svh - 68px));padding:64px 20px 118px}
   .hero-word{top:14px;font-size:58px;opacity:.36}
+  .hero-dragon{right:-58vw;top:24%;width:155vw;opacity:.42}
+  .hero-content{margin-top:150px}
   .hero-content{max-width:560px}
   .hero h1{font-size:clamp(50px,14.5vw,68px)}
   .hero-description{max-width:34rem}
@@ -1304,4 +1317,6 @@ label input:focus,label select:focus,label textarea:focus{border-color:var(--cya
 }
 @media(prefers-reduced-motion:reduce){
   .hero-fog{transform:none!important}
+  .hero-dragon{transform:translate3d(0,-52%,0)}
+  .hero-dragon img{animation:none}
 }

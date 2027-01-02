@@ -6,6 +6,7 @@ import {
   MapPin, Clock3, Search, Home, UserRound, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown,
   MessageCircle, MessagesSquare, Users
 } from 'lucide-react'
+import { PrivacyPage, TermsPage } from './LegalPages.jsx'
 
 const SERVER_IP = 'abyssalnexoria.blazebr.com:25710'
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FZ2M4ko7PaDCfU26zDFDCy'
@@ -61,6 +62,8 @@ function pageFromHash() {
   if (hash === '#conta') return 'account'
   if (hash === '#admin') return 'admin'
   if (hash === '#loja') return 'store'
+  if (hash === '#termos') return 'terms'
+  if (hash === '#privacidade') return 'privacy'
   return HOME_HASHES.includes(hash) ? 'home' : 'notfound'
 }
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -287,7 +290,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (page === 'store') window.scrollTo(0, 0)
+    if (['store', 'terms', 'privacy'].includes(page)) window.scrollTo(0, 0)
   }, [page])
 
   useEffect(() => {
@@ -405,7 +408,7 @@ function App() {
         </nav>
       </header>
 
-      <main id="conteudo">{page === 'admin' ? <AdminPanel /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
+      <main id="conteudo">{page === 'admin' ? <AdminPanel /> : page === 'terms' ? <TermsPage /> : page === 'privacy' ? <PrivacyPage /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
         player ? <PlayerPanel player={player} onRefresh={refreshNow} /> : <section className="account-gate section-wrap"><span className="login-mark"><Shield size={24} /></span><h1>Área <span>restrita.</span></h1><p>Entre com sua conta do servidor para acessar seu perfil, inventário e progresso.</p><button className="button button-primary" onClick={() => setLoginOpen(true)}>Entrar na conta <LogIn size={17} /></button></section>
       ) : page === 'notfound' ? (
         <section className="notfound section-wrap">
@@ -551,6 +554,10 @@ function App() {
       <footer className="footer">
         <a className="brand footer-brand" href="#"><span className="brand-mark"><Compass size={20} /></span><span className="brand-copy"><strong>ABYSSAL <em>NEXORIA</em></strong><small>O REINO ALÉM DO VÉU</small></span></a>
         <p>Um mundo de fantasia, feito para exploradores.</p>
+        <nav className="footer-legal" aria-label="Documentos legais">
+          <a href="#termos">Termos de Serviço</a>
+          <a href="#privacidade">Política de Privacidade</a>
+        </nav>
         <nav className="footer-community" aria-label="Comunidade">
           <a href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>
           {DISCORD_URL
@@ -790,7 +797,7 @@ function StorePage({ player, onLogin }) {
         <div className="store-cart-total"><span>Total</span><strong>{money(total)}</strong></div>
         {error && <p className="login-error" role="alert">{error}</p>}
         {!checkoutOpen && <button className="button button-primary store-checkout" disabled={!cartItems.length || checkoutBusy} onClick={checkout}>{player ? 'Continuar para pagamento' : 'Entrar para continuar'} <ChevronRight size={17} /></button>}
-        <small className="store-payment-note">Pagamento processado com segurança pelo Mercado Pago.</small>
+        <small className="store-payment-note">Pagamento processado com segurança pelo Mercado Pago. Ao continuar, você concorda com os <a href="#termos" target="_blank" rel="noopener noreferrer">Termos de Serviço</a> e a <a href="#privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</small>
         {checkoutOpen && <section className="store-payment-form" aria-label="Pagamento transparente">
           <div className="store-payment-heading"><strong>Pagamento</strong><button className="admin-dismiss" onClick={() => { setCheckoutOpen(false); setPaymentResult(null); setError('') }} aria-label="Fechar pagamento"><X size={15} /></button></div>
           {paymentResult?.status === 'approved' ? <div className="store-payment-state success"><Check size={19} /><div><strong>Pagamento aprovado</strong><small>Seu pedido foi confirmado.</small></div></div> : paymentResult?.expiresAt && Number(paymentResult.expiresAt) <= siteNow ? <div className="store-payment-state failed"><Clock3 size={19} /><div><strong>QR Code Pix expirado</strong><small>Este código não aceita mais pagamentos. Gere um novo para continuar.</small></div><button className="button button-primary store-new-pix" onClick={() => { setPaymentResult(null); setPendingOrderId(''); setVerificationMessage('') }}>Gerar novo QR Code <RefreshCw size={15} /></button></div> : paymentResult?.status === 'pending' || paymentResult?.status === 'in_process' ? <div className="store-payment-state"><Clock3 size={19} /><div><strong>Aguardando confirmação</strong><small>{paymentResult.pixQrCode ? `Pague com o Pix para concluir o pedido. Expira em ${formatCountdown(Math.max(0, Math.ceil((Number(paymentResult.expiresAt) - siteNow) / 1000)))}` : 'Estamos aguardando a confirmação do Mercado Pago.'}</small></div>

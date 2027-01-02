@@ -4,21 +4,52 @@ const UPDATED_AT = '1º de janeiro de 2027'
 
 function LegalLayout({ kind, title, intro, children }) {
   const isTerms = kind === 'terms'
+  const isDiscordApp = kind === 'discord-app'
   return (
     <article className="legal-page section-wrap">
       <header className="legal-hero">
-        <span className="login-mark" aria-hidden="true">{isTerms ? <Compass size={25} /> : <Shield size={25} />}</span>
-        <p className="section-kicker"><span>ABYSSAL NEXORIA</span> DOCUMENTO LEGAL</p>
+        <span className="login-mark" aria-hidden="true">{isDiscordApp ? <MessagesSquare size={25} /> : isTerms ? <Compass size={25} /> : <Shield size={25} />}</span>
+        <p className="section-kicker"><span>ABYSSAL NEXORIA</span> {isDiscordApp ? 'APLICATIVO DISCORD' : 'DOCUMENTO LEGAL'}</p>
         <h1>{title}</h1>
         <p className="legal-intro">{intro}</p>
         <p className="legal-updated">Última atualização: <time dateTime="2027-01-01">{UPDATED_AT}</time></p>
-        <nav className="legal-switch" aria-label="Documentos legais">
+        <nav className="legal-switch" aria-label="Aplicativo e documentos legais">
+          <a href="#discord-app" aria-current={isDiscordApp ? 'page' : undefined}>Aplicativo Discord</a>
           <a href="#termos" aria-current={isTerms ? 'page' : undefined}>Termos de Serviço</a>
-          <a href="#privacidade" aria-current={!isTerms ? 'page' : undefined}>Política de Privacidade</a>
+          <a href="#privacidade" aria-current={kind === 'privacy' ? 'page' : undefined}>Política de Privacidade</a>
         </nav>
       </header>
       <div className="legal-content">{children}</div>
     </article>
+  )
+}
+
+export function DiscordAppPage() {
+  return (
+    <LegalLayout
+      kind="discord-app"
+      title={<>Aplicativo <span>Discord.</span></>}
+      intro="Página oficial do aplicativo Discord do Abyssal Nexoria, usado para conectar a comunidade ao servidor Minecraft RPG."
+    >
+      <Section title="O que o aplicativo faz">
+        <p>O aplicativo oficial do Abyssal Nexoria usa o DiscordSRV para integrar o servidor Minecraft ao Discord oficial da comunidade. Ele retransmite mensagens entre o chat do jogo e o canal correspondente no Discord, ajudando jogadores a acompanhar a conversa mesmo fora do servidor.</p>
+        <p>Também apoia a operação interna do Abyssal Nexoria por canais privados de console e logs, acessíveis somente à administração autorizada. Esses canais são usados para acompanhar o funcionamento do servidor, diagnosticar problemas e executar tarefas administrativas.</p>
+      </Section>
+
+      <Section title="Uso e disponibilidade">
+        <p>O aplicativo foi criado para o Abyssal Nexoria e sua comunidade. Esta página não promete instalação, suporte ou funcionamento em outros servidores Discord ou Minecraft.</p>
+        <p>Funções podem ser ajustadas, pausadas ou removidas para manutenção, segurança, equilíbrio da comunidade ou compatibilidade com Discord, Minecraft e plugins utilizados.</p>
+      </Section>
+
+      <Section title="Comunidade e suporte">
+        <p>Entre no <SupportLink /> para conversar com a comunidade, acompanhar avisos e pedir suporte. Nunca envie senha, código de acesso, token ou dados bancários pelo Discord; a equipe não precisa dessas informações.</p>
+        <p>Conheça também o <a href="#inicio">site oficial do Abyssal Nexoria</a>, com informações do servidor, conta e loja.</p>
+      </Section>
+
+      <Section title="Termos e privacidade">
+        <p>O uso do aplicativo, do servidor e da comunidade segue os <a href="#termos">Termos de Serviço</a> e a <a href="#privacidade">Política de Privacidade</a> do Abyssal Nexoria.</p>
+      </Section>
+    </LegalLayout>
   )
 }
 

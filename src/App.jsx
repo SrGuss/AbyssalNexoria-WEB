@@ -6,7 +6,7 @@ import {
   MapPin, Clock3, Search, Home, UserRound, Coins, Backpack, KeyRound, Plus, Minus, Trash2, Pencil, Save, RefreshCw, TrendingUp, TrendingDown,
   MessageCircle, MessagesSquare, Users
 } from 'lucide-react'
-import { PrivacyPage, TermsPage } from './LegalPages.jsx'
+import { DiscordAppPage, PrivacyPage, TermsPage } from './LegalPages.jsx'
 
 const SERVER_IP = 'abyssalnexoria.blazebr.com:25710'
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FZ2M4ko7PaDCfU26zDFDCy'
@@ -64,6 +64,7 @@ function pageFromHash() {
   if (hash === '#loja') return 'store'
   if (hash === '#termos') return 'terms'
   if (hash === '#privacidade') return 'privacy'
+  if (hash === '#discord-app') return 'discord-app'
   return HOME_HASHES.includes(hash) ? 'home' : 'notfound'
 }
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -408,7 +409,7 @@ function App() {
         </nav>
       </header>
 
-      <main id="conteudo">{page === 'admin' ? <AdminPanel /> : page === 'terms' ? <TermsPage /> : page === 'privacy' ? <PrivacyPage /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
+      <main id="conteudo">{page === 'admin' ? <AdminPanel /> : page === 'terms' ? <TermsPage /> : page === 'privacy' ? <PrivacyPage /> : page === 'discord-app' ? <DiscordAppPage /> : page === 'store' ? <StorePage player={player} onLogin={() => setLoginOpen(true)} /> : page === 'account' ? (
         player ? <PlayerPanel player={player} onRefresh={refreshNow} /> : <section className="account-gate section-wrap"><span className="login-mark"><Shield size={24} /></span><h1>Área <span>restrita.</span></h1><p>Entre com sua conta do servidor para acessar seu perfil, inventário e progresso.</p><button className="button button-primary" onClick={() => setLoginOpen(true)}>Entrar na conta <LogIn size={17} /></button></section>
       ) : page === 'notfound' ? (
         <section className="notfound section-wrap">
@@ -555,6 +556,7 @@ function App() {
         <a className="brand footer-brand" href="#"><span className="brand-mark"><Compass size={20} /></span><span className="brand-copy"><strong>ABYSSAL <em>NEXORIA</em></strong><small>O REINO ALÉM DO VÉU</small></span></a>
         <p>Um mundo de fantasia, feito para exploradores.</p>
         <nav className="footer-legal" aria-label="Documentos legais">
+          <a href="#discord-app">Aplicativo Discord</a>
           <a href="#termos">Termos de Serviço</a>
           <a href="#privacidade">Política de Privacidade</a>
         </nav>
